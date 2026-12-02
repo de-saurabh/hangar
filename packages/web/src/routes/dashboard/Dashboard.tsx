@@ -2,7 +2,6 @@ import { useQuery } from '@tanstack/react-query'
 import { useCallback, useState } from 'react'
 import { api } from '../../api'
 import { buildBoard, LANES, withLiveOnly } from '../../board'
-import { Button } from '../../components/Button'
 import { PageHeader } from '../../components/PageHeader'
 import { SessionCard } from '../../components/SessionCard'
 import { useLive } from '../../live'
@@ -15,10 +14,21 @@ import { ChangesSection, ContextSection, SpendSection, TasksSection } from './Su
 /** Four equal columns on wide screens, two on narrow ones. The layout never depends on the data. */
 const GRID = 'grid grid-cols-2 gap-5 min-[1100px]:grid-cols-4'
 
+const OTHER_KEY = 'hangar.showOtherFolders'
+
+// Per-viewer preference, on by default: sessions from folders that aren't registered repos are still sessions.
+const loadShowOther = (): boolean => {
+  try {
+    return localStorage.getItem(OTHER_KEY) !== '0'
+  } catch {
+    return true
+  }
+}
+
 export function Dashboard() {
   const [scope] = useScope()
   const [selectedId, setSelectedId] = useState<string | null>(null)
-  const [showOther, setShowOther] = useState(false)
+  const [showOther, setShowOther] = useState(loadShowOther)
   const live = useLive()
   const closePanel = useCallback(() => setSelectedId(null), [])
 
@@ -33,6 +43,15 @@ export function Dashboard() {
   const inScope = <T extends { repoName: string }>(x: T) => !scopeName || x.repoName === scopeName
   const all = withLiveOnly(sessions.data, live, repos)
   const board = buildBoard(all, live, scope, showOther)
+  const otherCount = showOther ? buildBoard(all, live, scope, false).hiddenOther : board.hiddenOther
+  const toggleOther = () => {
+    setShowOther(!showOther)
+    try {
+      localStorage.setItem(OTHER_KEY, showOther ? '0' : '1')
+    } catch {
+      // storage blocked: the choice just lasts until reload
+    }
+  }
   const alive = [...board.lanes.waiting, ...board.lanes.running, ...board.lanes.idle]
   const selected = all.find((s) => s.id === selectedId)
 
@@ -42,7 +61,14 @@ export function Dashboard() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title="Dashboard" subtitle={subtitle} />
+      <PageHeader title="Dashboard" subtitle={subtitle}>
+        {!scopeName && (
+          <label className="flex cursor-pointer items-center gap-2 text-[13px] text-muted">
+            <input type="checkbox" role="switch" checked={showOther} onChange={toggleOther} className="size-4 accent-accent" />
+            Include other folders{otherCount > 0 ? ` (${otherCount})` : ''}
+          </label>
+        )}
+      </PageHeader>
       <HooksSetup bannerOnly />
 
       <div className={GRID}>
@@ -59,10 +85,6 @@ export function Dashboard() {
               footer={
                 lane.id === 'waiting' && items.length > 0 ? (
                   <p className="m-0 mt-auto px-1 text-[12.5px] text-muted">Approve in the terminal where the session runs. Hangar never approves for you.</p>
-                ) : lane.id === 'finished' && (board.hiddenOther > 0 || showOther) ? (
-                  <Button variant="quiet" className="mt-auto self-start" onClick={() => setShowOther(!showOther)}>
-                    {showOther ? 'Hide other folders' : `Show ${board.hiddenOther} from other folders`}
-                  </Button>
                 ) : null
               }
             >
