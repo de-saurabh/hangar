@@ -62,15 +62,24 @@ export function describeTool(name: unknown, input: unknown): string | undefined 
 /**
  * If a finished turn ends on a question to the user, that question (redacted,
  * short). Claude Code sends no "needs input" event for a plain-text question,
- * so this is a heuristic: only the last line counts, and it must end in `?`.
+ * so this is a heuristic: one of the last two sentences of the final paragraph
+ * must end in `?`. A question buried earlier in the message does not count.
  */
 export function askedQuestion(lastAssistantMessage: unknown): string | undefined {
   const text = str(lastAssistantMessage)
   if (!text) return undefined
-  const last = text.trimEnd().split('\n').pop() ?? ''
-  const line = last.replace(/[\s*_~`)\]"'”’]+$/, '')
-  if (!line.endsWith('?')) return undefined
-  return truncate(redactText(line.replace(/^[\s>#*_\-\d.)]+/, '').replace(/\*\*/g, '').trim()), 140)
+  const paragraph = text.trim().split(/\n\s*\n/).pop() ?? ''
+  if (paragraph.includes('```')) return undefined
+  const clean = (t: string) => t.replace(/[\s*_~`)\]"'”’]+$/, '')
+  const question = paragraph
+    .replace(/\s+/g, ' ')
+    .split(/(?<=[.!?])\s+/)
+    .slice(-2)
+    .reverse()
+    .map(clean)
+    .find((t) => t.endsWith('?'))
+  if (!question) return undefined
+  return truncate(redactText(question.replace(/^[\s>#*_\-\d.)]+/, '').replace(/\*\*/g, '').trim()), 140)
 }
 
 /** Fold one hook event into a session's live state. Unknown events only refresh `lastEventAt`. */

@@ -54,9 +54,15 @@ describe('questions at the end of a turn', () => {
     expect(s).toMatchObject({ status: 'waiting', detail: 'Should I commit and push it?' })
   })
 
-  it('a normal finish, or a question that is not last, stays idle', () => {
+  it('a question followed by one short remark still counts', () => {
+    const s = applyHook(undefined, ev('Stop', { last_assistant_message: 'Done.\n\nDid it show up? I never heard back on that.' }), 10)
+    expect(s).toMatchObject({ status: 'waiting', detail: 'Did it show up?' })
+  })
+
+  it('a normal finish, or a question buried earlier, stays idle', () => {
     expect(applyHook(undefined, ev('Stop', { last_assistant_message: 'Done. Tests pass.' }), 10)?.status).toBe('idle')
-    expect(applyHook(undefined, ev('Stop', { last_assistant_message: 'Why did it fail? Fixed the import.' }), 10)?.status).toBe('idle')
+    expect(applyHook(undefined, ev('Stop', { last_assistant_message: 'Why did it fail? Fixed the import. Tests pass now.' }), 10)?.status).toBe('idle')
+    expect(applyHook(undefined, ev('Stop', { last_assistant_message: 'Why?\n\nAll fixed and pushed.' }), 10)?.status).toBe('idle')
     expect(applyHook(undefined, ev('Stop'), 10)?.status).toBe('idle')
   })
 
