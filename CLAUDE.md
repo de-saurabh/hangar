@@ -40,9 +40,9 @@ Reference screens in `docs/design/` (see its README). Dark developer theme: back
 
 ## Conventions
 
-- `packages/server/src/sources/` — one adapter per data source (settings, CLAUDE.md, sessions, live registry, MCP, plugins, commands/agents/skills, hooks). Each exports `discover()`, `read()`, `watch()` and has fixture tests.
-- `packages/shared/src/model/` — normalised types the UI uses (Session, SessionEvent, Repo, SettingValue with `source`, Task, LintFinding…).
-- `packages/server/src/server/` — Express routes + SSE bus.
+- `packages/server/src/sources/` — one adapter per data source (settings, CLAUDE.md, sessions/transcripts, subagents, live registry, MCP, library items). Each exports `read()` (some also `discover()`), tolerates unknown fields and has fixture tests.
+- `packages/shared/src/` — flat modules: normalised types and pure logic the server and UI share (session reducer, live status reducer, settings merge, lint, insights...). `util.ts` has the small JSON helpers (`isObj`, `str`, `slashPath`); use them instead of redefining.
+- `packages/server/src/app.ts` — builds the Express app (stores, middleware, route registration). `packages/server/src/server/` — `context.ts`, `middleware.ts`, `alerts.ts`, and `routes/<group>.ts`, one file per route group (repos, sessions, insights, library, hooks, live, prefs).
 - `packages/web/` — React app.
 - Never read `~/.claude/.credentials.json` or `~/.claude/sessions/*.key`.
 - Small commits, one per roadmap step.
