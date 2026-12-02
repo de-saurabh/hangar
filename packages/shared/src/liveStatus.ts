@@ -29,6 +29,7 @@ export interface HookPayload {
   tool_use_id?: unknown
   notification_type?: unknown
   message?: unknown
+  last_assistant_message?: unknown
 }
 
 /** Hook events Hangar subscribes to when installing. */
@@ -56,6 +57,20 @@ export function describeTool(name: unknown, input: unknown): string | undefined 
   const i = isObj(input) ? input : {}
   const arg = str(i.command) ?? str(i.file_path) ?? str(i.notebook_path) ?? str(i.pattern) ?? str(i.url) ?? str(i.query) ?? str(i.skill)
   return truncate(redactText(arg ? `${tool}: ${arg.replace(/\s+/g, ' ').trim()}` : tool), 140)
+}
+
+/**
+ * If a finished turn ends on a question to the user, that question (redacted,
+ * short). Claude Code sends no "needs input" event for a plain-text question,
+ * so this is a heuristic: only the last line counts, and it must end in `?`.
+ */
+export function askedQuestion(lastAssistantMessage: unknown): string | undefined {
+  const text = str(lastAssistantMessage)
+  if (!text) return undefined
+  const last = text.trimEnd().split('\n').pop() ?? ''
+  const line = last.replace(/[\s*_~`)\]"'”’]+$/, '')
+  if (!line.endsWith('?')) return undefined
+  return truncate(redactText(line.replace(/^[\s>#*_\-\d.)]+/, '').replace(/\*\*/g, '').trim()), 140)
 }
 
 /** Fold one hook event into a session's live state. Unknown events only refresh `lastEventAt`. */
@@ -98,9 +113,12 @@ export function applyHook(prev: LiveState | undefined, payload: HookPayload, now
       }
       break
     }
-    case 'Stop':
-      status = 'idle'
+    case 'Stop': {
+      const asked = askedQuestion(payload.last_assistant_message)
+      status = asked ? 'waiting' : 'idle'
+      if (asked) detail = asked
       break
+    }
     case 'SessionEnd':
       status = 'finished'
       break

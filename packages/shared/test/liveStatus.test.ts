@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { applyHook, describeTool, resolveStatus, type LiveState } from '../src/index'
+import { applyHook, askedQuestion, describeTool, resolveStatus, type LiveState } from '../src/index'
 
 const ev = (hook_event_name: string, extra: object = {}) => ({ session_id: 's1', hook_event_name, ...extra })
 
@@ -45,6 +45,26 @@ describe('applyHook', () => {
     const d = describeTool('Bash', { command: 'API_TOKEN=abcdef123456 ' + 'x'.repeat(500) })
     expect(d).not.toContain('abcdef123456')
     expect((d ?? '').length).toBeLessThanOrEqual(140)
+  })
+})
+
+describe('questions at the end of a turn', () => {
+  it('a turn that ends on a question is waiting for you, with the question as detail', () => {
+    const s = applyHook(undefined, ev('Stop', { last_assistant_message: 'All done.\n\nShould I commit and push it?' }), 10)
+    expect(s).toMatchObject({ status: 'waiting', detail: 'Should I commit and push it?' })
+  })
+
+  it('a normal finish, or a question that is not last, stays idle', () => {
+    expect(applyHook(undefined, ev('Stop', { last_assistant_message: 'Done. Tests pass.' }), 10)?.status).toBe('idle')
+    expect(applyHook(undefined, ev('Stop', { last_assistant_message: 'Why did it fail? Fixed the import.' }), 10)?.status).toBe('idle')
+    expect(applyHook(undefined, ev('Stop'), 10)?.status).toBe('idle')
+  })
+
+  it('reads through markdown and redacts', () => {
+    expect(askedQuestion('Notes.\n\n**Want me to push?**')).toBe('Want me to push?')
+    expect(askedQuestion('- 1. Use API_TOKEN=abcdef123456 ok?')).not.toContain('abcdef123456')
+    expect(askedQuestion('```\nwhat?\n```')).toBeUndefined()
+    expect(askedQuestion(42)).toBeUndefined()
   })
 })
 

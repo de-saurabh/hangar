@@ -84,7 +84,7 @@ export function Dashboard() {
               attention={lane.id === 'waiting'}
               footer={
                 lane.id === 'waiting' && items.length > 0 ? (
-                  <p className="m-0 mt-auto px-1 text-[12.5px] text-muted">Approve in the terminal where the session runs. Hangar never approves for you.</p>
+                  <p className="m-0 mt-auto px-1 text-[12.5px] text-muted">Answer or approve in the terminal where the session runs. Hangar never answers for you.</p>
                 ) : null
               }
             >
