@@ -6,6 +6,7 @@ import { Button } from '../../components/Button'
 import { PageHeader } from '../../components/PageHeader'
 import { SessionCard } from '../../components/SessionCard'
 import { useLive } from '../../live'
+import { HooksSetup } from '../HooksSetup'
 import { useScope } from '../../scope'
 import { Lane } from './Lane'
 import { SessionPanel } from './SessionPanel'
@@ -42,6 +43,7 @@ export function Dashboard() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title="Dashboard" subtitle={subtitle} />
+      <HooksSetup bannerOnly />
 
       <div className={GRID}>
         {LANES.map((lane) => {
