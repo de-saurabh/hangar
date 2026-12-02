@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
+import { useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import type { LiveState, SessionListItem } from '@hangar/shared'
 import { api } from '../../api'
@@ -24,6 +25,21 @@ export function SessionDetail({ session: s, live }: { session: SessionListItem; 
   })
   // Quick poll while live so a running agent shows up and finishes in front of you.
   const agents = useQuery({ queryKey: ['agents', s.id], queryFn: () => api.agents(s.id), refetchInterval: alive ? 3000 : false }).data?.agents ?? []
+  const [logOpen, setLogOpen] = useState(() => {
+    try {
+      return localStorage.getItem('hangar.timelineOpen') !== '0'
+    } catch {
+      return true
+    }
+  })
+  const toggleLog = () => {
+    setLogOpen(!logOpen)
+    try {
+      localStorage.setItem('hangar.timelineOpen', logOpen ? '0' : '1')
+    } catch {
+      // not remembered
+    }
+  }
   const column = boardColumn(s, live)
   const status = LANES.find((l) => l.id === column)?.label ?? 'Finished'
   const pct = contextPct(s)
@@ -71,15 +87,11 @@ export function SessionDetail({ session: s, live }: { session: SessionListItem; 
       {isPending && <p className="m-0 text-[13.5px] text-dim">Loading the timeline…</p>}
       {isError && <p className="m-0 text-[13.5px] text-error">Couldn't read this session's transcript.</p>}
       {data && (
-        <div className="grid grid-cols-1 gap-8 min-[1300px]:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+        <div className="grid grid-cols-1 gap-x-8 gap-y-5 min-[1100px]:grid-cols-2">
           <div>
-            <H3>Timeline</H3>
-            <Timeline events={data.events} start={s.startedAt} truncated={data.eventsTruncated} />
-          </div>
-          <div className="flex flex-col gap-5">
-            <div>
-              <H3>Files changed</H3>
-              {data.files.length === 0 && <p className="m-0 text-[13.5px] text-dim">No files were changed.</p>}
+            <H3>Files changed</H3>
+            {data.files.length === 0 && <p className="m-0 text-[13.5px] text-dim">No files were changed.</p>}
+            <div className="max-h-56 overflow-y-auto">
               {data.files.map((f) => (
                 <div key={f.path} className="flex justify-between gap-2.5 border-t border-border py-1.5 font-mono text-xs first:border-t-0">
                   <span className="truncate" title={f.path}>
@@ -92,6 +104,8 @@ export function SessionDetail({ session: s, live }: { session: SessionListItem; 
                 </div>
               ))}
             </div>
+          </div>
+          <div className="flex flex-col gap-5">
             {s.failures.length > 0 && (
               <div>
                 <H3>Problems</H3>
@@ -130,6 +144,19 @@ export function SessionDetail({ session: s, live }: { session: SessionListItem; 
       <div>
         <CopyButton variant="primary" text={resumeCommand(s.id)} label="Copy resume command" />
       </div>
+
+      {/* Last on purpose: it is the long part, and it can be hidden. */}
+      {data && (
+        <section className="border-t border-border pt-3">
+          <div className="mb-2 flex items-center gap-3">
+            <h3 className="m-0 text-[13px] font-semibold text-muted">Timeline</h3>
+            <button type="button" aria-expanded={logOpen} onClick={toggleLog} className="ml-auto cursor-pointer rounded-md border border-border bg-surface px-2.5 py-1 text-[13px] text-muted hover:text-text">
+              {logOpen ? 'Hide timeline' : `Show timeline (${data.events.length})`}
+            </button>
+          </div>
+          {logOpen && <Timeline events={data.events} start={s.startedAt} truncated={data.eventsTruncated} />}
+        </section>
+      )}
     </div>
   )
 }
