@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { api } from '../api'
 import { Menu } from '../components/Menu'
 import { notifyEnabled, setNotify } from '../live'
-import { HooksSetup } from '../routes/HooksSetup'
+import { HooksSetup } from './HooksSetup'
 
 function Switch({ checked, onChange, label }: { checked: boolean; onChange: (on: boolean) => void; label: string }) {
   return (
