@@ -31,6 +31,10 @@ export const RepoSchema = z
   .passthrough()
 export type Repo = z.infer<typeof RepoSchema>
 
+/** macOS system sounds a desktop alert can play. Other systems use their own default sound. */
+export const ALERT_SOUNDS = ['Basso', 'Blow', 'Bottle', 'Frog', 'Funk', 'Glass', 'Hero', 'Morse', 'Ping', 'Pop', 'Purr', 'Sosumi', 'Submarine', 'Tink'] as const
+export type AlertSoundName = (typeof ALERT_SOUNDS)[number]
+
 export const HangarConfigSchema = z
   .object({
     version: z.literal(1).default(1),
@@ -45,9 +49,14 @@ export const HangarConfigSchema = z
         alertReminders: z.number().int().min(0).max(20).default(1),
         /** Minutes between those reminders. */
         alertReminderGapMinutes: z.number().int().min(1).max(1440).default(10),
+        /** Play a sound with alerts. */
+        alertSound: z.boolean().default(true),
+        alertSoundName: z.enum(ALERT_SOUNDS).default('Glass'),
+        /** Never send two first alerts for the same session closer together than this (seconds). */
+        alertCooldownSeconds: z.number().int().min(0).max(3600).default(30),
       })
       .passthrough()
-      .default({ desktopAlerts: false, dailyBudgetUSD: null, alertDelaySeconds: 30, alertReminders: 1, alertReminderGapMinutes: 10 }),
+      .default({ desktopAlerts: false, dailyBudgetUSD: null, alertDelaySeconds: 30, alertReminders: 1, alertReminderGapMinutes: 10, alertSound: true, alertSoundName: 'Glass', alertCooldownSeconds: 30 }),
   })
   .passthrough()
 export type HangarConfig = z.infer<typeof HangarConfigSchema>
@@ -61,6 +70,9 @@ export const PrefsPatchSchema = z
     alertDelaySeconds: z.number().int().min(0).max(3600).optional(),
     alertReminders: z.number().int().min(0).max(20).optional(),
     alertReminderGapMinutes: z.number().int().min(1).max(1440).optional(),
+    alertSound: z.boolean().optional(),
+    alertSoundName: z.enum(ALERT_SOUNDS).optional(),
+    alertCooldownSeconds: z.number().int().min(0).max(3600).optional(),
   })
   .strict()
 

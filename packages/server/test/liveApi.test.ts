@@ -117,6 +117,11 @@ describe('prefs and desktop alerts', () => {
     expect((await put({ alertReminderGapMinutes: 0 })).status).toBe(400)
     expect((await put({ alertDelaySeconds: 1.5 })).status).toBe(400)
     expect((await put({ alertDelaySeconds: -1 })).status).toBe(400)
+    // sound and cooldown
+    expect(await (await fetch(`${base}/api/prefs`)).json()).toMatchObject({ alertSound: true, alertSoundName: 'Glass', alertCooldownSeconds: 30 })
+    expect(await (await put({ alertSound: false, alertSoundName: 'Ping', alertCooldownSeconds: 90 })).json()).toMatchObject({ alertSound: false, alertSoundName: 'Ping', alertCooldownSeconds: 90 })
+    expect((await put({ alertSoundName: 'Not a sound"; do shell script "x' })).status).toBe(400)
+    expect((await put({ alertCooldownSeconds: 4000 })).status).toBe(400)
     delete process.env.HANGAR_HOME
   })
 })

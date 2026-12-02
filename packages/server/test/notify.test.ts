@@ -31,6 +31,28 @@ describe('createAlerter', () => {
     expect(sent).toEqual(['a needs you', 'b needs you', 'a needs you'])
   })
 
+  it('passes the chosen sound to the sender, and false when silent', () => {
+    const sounds: unknown[] = []
+    const alert = createAlerter((_t, _m, sound) => sounds.push(sound), 0)
+    alert({ sessionId: 'a', from: 'running', to: 'waiting' }, { sound: 'Ping' })
+    alert({ sessionId: 'b', from: 'running', to: 'waiting' }, { sound: false })
+    alert({ sessionId: 'c', from: 'running', to: 'waiting' })
+    expect(sounds).toEqual(['Ping', false, undefined])
+  })
+
+  it('takes the cooldown from a function so settings changes apply at once', () => {
+    let cooldown = 30_000
+    let t = 0
+    const sent: string[] = []
+    const alert = createAlerter((title) => sent.push(title), () => cooldown, () => t)
+    const w = () => alert({ sessionId: 'a', from: 'running', to: 'waiting', cwd: '/r/a' })
+    expect(w()).toBe(true)
+    t = 5_000
+    expect(w()).toBe(false)
+    cooldown = 1_000
+    expect(w()).toBe(true)
+  })
+
   it('reminders say so and are not held back by the cooldown', () => {
     const sent: string[] = []
     const alert = createAlerter((title) => sent.push(title), 30_000, () => 0)

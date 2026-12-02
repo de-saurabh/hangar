@@ -111,6 +111,16 @@ describe('raiseAlert', () => {
     expect(b.shown).toHaveLength(3)
   })
 
+  it('follows the saved cooldown and sound settings', () => {
+    const seen = new Map<string, number>()
+    const quiet = { cooldownMs: 5_000, sound: false }
+    expect(raiseAlert(waiting(), seen, 0, quiet)).toBe(true)
+    expect(b.shown[0]?.options).toMatchObject({ silent: true })
+    expect(raiseAlert(waiting(), seen, 4_999, quiet)).toBe(false)
+    expect(raiseAlert(waiting(), seen, 5_000, { cooldownMs: 5_000, sound: true })).toBe(true)
+    expect(b.shown[1]?.options).not.toHaveProperty('silent')
+  })
+
   it('survives a browser that throws from the Notification constructor', () => {
     vi.stubGlobal('Notification', Object.assign(function () { throw new TypeError('Illegal constructor') }, { permission: 'granted' }))
     expect(() => raiseAlert(waiting(), new Map(), 0)).not.toThrow()

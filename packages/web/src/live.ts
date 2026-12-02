@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef } from 'react'
-import { isInside, lastSegment, type LiveState } from '@hangar/shared'
+import { isInside, lastSegment, type LiveState, type Prefs } from '@hangar/shared'
 import { api } from './api'
 
 export interface Transition {
@@ -40,21 +40,26 @@ export async function setNotify(on: boolean): Promise<boolean> {
   return false
 }
 
-const ALERT_COOLDOWN_MS = 30_000
+/** What the browser alert needs from the saved settings. */
+export interface AlertPrefs {
+  cooldownMs: number
+  sound: boolean
+}
+const DEFAULT_ALERT_PREFS: AlertPrefs = { cooldownMs: 30_000, sound: true }
 const folder = (p?: string) => (p ? lastSegment(p) : 'A session')
 
 /**
  * Browser notification for a session that has been waiting for you a while. One alert per
- * session per 30 s, so a burst of prompts is not a burst of toasts. `alerted`
+ * session per cooldown (30 s by default), so a burst of prompts is not a burst of toasts. `alerted`
  * is the caller's memory of when each session was last announced.
  */
-export function raiseAlert(t: Transition, alerted: Map<string, number>, now: number = Date.now()): boolean {
+export function raiseAlert(t: Transition, alerted: Map<string, number>, now: number = Date.now(), prefs: AlertPrefs = DEFAULT_ALERT_PREFS): boolean {
   if (t.to !== 'waiting' || !notifyEnabled()) return false
   const last = alerted.get(t.sessionId)
-  if (!t.reminder && last !== undefined && now - last < ALERT_COOLDOWN_MS) return false
+  if (!t.reminder && last !== undefined && now - last < prefs.cooldownMs) return false
   alerted.set(t.sessionId, now)
   try {
-    new Notification(`${folder(t.cwd)} ${t.reminder ? 'still needs you' : 'needs you'}`, { body: t.detail ?? 'Waiting for your input', tag: t.sessionId })
+    new Notification(`${folder(t.cwd)} ${t.reminder ? 'still needs you' : 'needs you'}`, { body: t.detail ?? 'Waiting for your input', tag: t.sessionId, ...(prefs.sound ? {} : { silent: true }) })
   } catch {
     // some browsers only allow notifications from a service worker
   }
@@ -83,7 +88,8 @@ export function useLiveFeed(): void {
     })
     // Sent by the server once a session has been waiting for a while: nobody is answering it.
     es.addEventListener('attention', (e) => {
-      raiseAlert(JSON.parse((e as MessageEvent<string>).data) as Transition, alerted.current)
+      const p = qc.getQueryData<Prefs>(['prefs'])
+      raiseAlert(JSON.parse((e as MessageEvent<string>).data) as Transition, alerted.current, Date.now(), p ? { cooldownMs: p.alertCooldownSeconds * 1000, sound: p.alertSound } : DEFAULT_ALERT_PREFS)
     })
     return () => es.close()
   }, [qc])

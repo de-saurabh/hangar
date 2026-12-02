@@ -5,6 +5,7 @@ import type { Prefs } from '@hangar/shared'
 import { loadConfig } from './config.js'
 import { ApprovalTracker } from './approvals.js'
 import { LiveStore } from './live.js'
+import type { Sender } from './notify.js'
 import type { Fetcher } from './mcpCheck.js'
 import { SessionIndex } from './sessions.js'
 import { applyAlertTiming, sendDesktopAlerts } from './server/alerts.js'
@@ -27,7 +28,7 @@ export interface AppOptions {
   /** Start background polling of the live registry. The CLI sets this; tests leave it off. */
   startLive?: boolean
   /** Override the desktop notification sender (tests). */
-  sendDesktop?: (title: string, message: string) => void
+  sendDesktop?: Sender
   /** How long a session must stay waiting before alerts fire (ms). Tests shorten it. */
   attentionDelayMs?: number
   /** Test seam for MCP health checks. */

@@ -1,10 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
-import type { Prefs } from '@hangar/shared'
+import { ALERT_SOUNDS, type AlertSoundName, type Prefs } from '@hangar/shared'
 import { api } from '../../api'
 import { PageHeader } from '../../components/PageHeader'
 
-type NumberKey = 'alertDelaySeconds' | 'alertReminders' | 'alertReminderGapMinutes'
+type NumberKey = 'alertDelaySeconds' | 'alertReminders' | 'alertReminderGapMinutes' | 'alertCooldownSeconds'
 
 /** Hangar's own global settings. They live in ~/.hangar/config.json and apply to every repo. */
 export function SettingsPage() {
@@ -31,6 +31,26 @@ export function SettingsPage() {
             <input type="checkbox" role="switch" checked={prefs.desktopAlerts} onChange={(e) => save.mutate({ desktopAlerts: e.target.checked })} className="size-4 accent-accent" />
             Desktop alert (banner and sound) when a session needs me
           </label>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
+            <label className="flex min-w-64 cursor-pointer items-center gap-2.5 text-[13.5px]">
+              <input type="checkbox" role="switch" checked={prefs.alertSound} onChange={(e) => save.mutate({ alertSound: e.target.checked })} className="size-4 accent-accent" />
+              Play a sound with alerts
+            </label>
+            <select
+              aria-label="Alert sound"
+              value={prefs.alertSoundName}
+              disabled={!prefs.alertSound}
+              onChange={(e) => save.mutate({ alertSoundName: e.target.value as AlertSoundName })}
+              className="min-h-9 rounded-lg border border-border bg-bg px-2.5 text-[13px] text-text disabled:opacity-50"
+            >
+              {ALERT_SOUNDS.map((n) => (
+                <option key={n} value={n}>
+                  {n}
+                </option>
+              ))}
+            </select>
+            <span className="text-[13px] text-muted">macOS sound; other systems use their default</span>
+          </div>
           <NumberField id="alertDelaySeconds" label="Wait before the first alert" unit="seconds" min={0} max={3600} value={prefs.alertDelaySeconds} onSave={(v) => save.mutate({ alertDelaySeconds: v })} />
           <NumberField id="alertReminders" label="Then remind me up to" unit="times (0 = never)" min={0} max={20} value={prefs.alertReminders} onSave={(v) => save.mutate({ alertReminders: v })} />
           <NumberField
@@ -43,6 +63,7 @@ export function SettingsPage() {
             disabled={prefs.alertReminders === 0}
             onSave={(v) => save.mutate({ alertReminderGapMinutes: v })}
           />
+          <NumberField id="alertCooldownSeconds" label="Never alert the same session more than once every" unit="seconds" min={0} max={3600} value={prefs.alertCooldownSeconds} onSave={(v) => save.mutate({ alertCooldownSeconds: v })} />
           {save.isError && (
             <p role="alert" className="m-0 mt-2 text-xs text-error">
               {save.error.message}
