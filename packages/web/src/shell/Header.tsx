@@ -17,6 +17,7 @@ const NAV = [
   { to: '/insights', label: 'Insights' },
   { to: '/library', label: 'Library' },
   { to: '/config', label: 'Config' },
+  { to: '/know', label: 'Know your Claude' },
   { to: '/settings', label: 'Settings' },
 ] as const
 

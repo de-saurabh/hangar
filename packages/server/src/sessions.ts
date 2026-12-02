@@ -114,6 +114,16 @@ export class SessionIndex {
     }
   }
 
+  /** Working directory of each project folder (encoded name -> cwd), from the sessions in it. */
+  projectCwds(): Map<string, string> {
+    const out = new Map<string, string>()
+    for (const e of this.entries.values()) {
+      const cwd = summarize(e.holder.state).cwd
+      if (cwd) out.set(e.file.projectDir, cwd)
+    }
+    return out
+  }
+
   /** Summaries of all sessions that have any conversation in them. */
   summaries(): SessionSummary[] {
     return [...this.entries.values()]

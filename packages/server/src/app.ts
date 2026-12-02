@@ -13,6 +13,7 @@ import { homeOf, type AppContext } from './server/context.js'
 import { loopbackOnly, onError } from './server/middleware.js'
 import { hookIngestRoute, hookInstallRoutes } from './server/routes/hooks.js'
 import { insightsRoutes } from './server/routes/insights.js'
+import { knowRoutes } from './server/routes/know.js'
 import { libraryRoutes } from './server/routes/library.js'
 import { liveRoutes } from './server/routes/live.js'
 import { prefsRoutes } from './server/routes/prefs.js'
@@ -62,6 +63,7 @@ export function createApp(opts: AppOptions) {
   repoRoutes(app, ctx)
   hookInstallRoutes(app, ctx)
   insightsRoutes(app, ctx)
+  knowRoutes(app, ctx)
   libraryRoutes(app, ctx)
   liveRoutes(app, ctx)
   sessionRoutes(app, ctx)

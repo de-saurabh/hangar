@@ -126,3 +126,13 @@ Verified on 2026-12-02 against real Claude Code **2.1.311** (macOS, headless `cl
 - ✅ **Parent side:** the tool is named `Agent` (input: `description`, `prompt`, `run_in_background`). Its `tool_result` line carries `toolUseResult` with `status`, `agentId`, `agentType`, `toolsUsed`, `resolvedModel`, `totalDurationMs`, `totalTokens`, `totalToolUseCount`, `toolStats`. Hangar does not read these (the agent's own transcript gives the same facts live).
 - ✅ **Hook events:** `SubagentStart` (`agent_id`, `agent_type`) and `SubagentStop` (adds `agent_transcript_path`, `last_assistant_message`) exist. Tool hooks fired by an agent carry `agent_id` and `agent_type`. Hangar does not install or use `SubagentStart`/`SubagentStop` yet.
 - ❓ Not seen: background agents (`run_in_background: true`), agents started by agents (`spawnDepth` > 1), a failed or interrupted agent's metadata.
+
+## Auto-memory (`~/.claude/projects/<project>/memory/`)
+
+Verified on Claude Code 2.1.311. Claude's own notes, one folder per project:
+
+- `MEMORY.md`: index, one line per note: `- [Title](file.md) — hook`.
+- `<note>.md`: front matter `name`, `description`, and `metadata:` with `node_type`, `type` (`user | feedback | project | reference`), `originSessionId`, `modified` (ISO), then the body.
+- The project folder name is a lossy encoding of the working directory, so it is never decoded; the cwd comes from the sessions inside that project folder.
+
+Adapter: `sources/autoMemory.ts`. Tolerant: files over 200 KB, unreadable files and missing front matter are skipped or flagged, never fatal. Note text is redacted before it reaches the UI. Read-only.

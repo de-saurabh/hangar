@@ -220,6 +220,23 @@ function sizes(files: { f: LintFile; lines: Line[] }[]): LintFinding[] {
   return out
 }
 
+/** One "always / never" instruction line, for listing the rules you have given Claude. */
+export interface Directive {
+  file: string
+  line: number
+  polarity: Polarity
+  text: string
+}
+
+export function extractDirectives(files: LintFile[]): Directive[] {
+  return files.flatMap((f) =>
+    toLines(f.text).flatMap((l) => {
+      if (l.code || !directive(l.text)) return []
+      return [{ file: f.label, line: l.n, polarity: directive(l.text)!.polarity, text: l.text.trim().replace(/^(?:[-*+]|\d+[.)])\s+/, '') }]
+    }),
+  )
+}
+
 const SEVERITY = { warning: 0, info: 1 } as const
 
 export function lintMemory(input: LintInput): LintFinding[] {

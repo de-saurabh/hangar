@@ -1,0 +1,2 @@
+- [Stack](stack.md) — uses Redis for rate limits
+- [Gone](gone.md) — a note that was deleted
