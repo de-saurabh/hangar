@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { EventKind, SessionEvent } from '@hangar/shared'
-import { Chip } from '../../components/Controls'
+import { Chip, Segmented } from '../../components/Controls'
 import { offsetLabel } from '../../format'
 
 type Filter = 'all' | 'you' | 'tools' | 'issues'
@@ -10,6 +10,17 @@ const FILTERS: readonly (readonly [Filter, string])[] = [
   ['tools', 'Tools & edits'],
   ['issues', 'Errors & compactions'],
 ]
+
+type Order = 'newest' | 'oldest'
+const ORDER_KEY = 'hangar.timelineOrder'
+
+function loadOrder(): Order {
+  try {
+    return localStorage.getItem(ORDER_KEY) === 'oldest' ? 'oldest' : 'newest'
+  } catch {
+    return 'newest'
+  }
+}
 
 const matches = (f: Filter, e: SessionEvent): boolean => {
   switch (f) {
@@ -29,21 +40,43 @@ const DOT: Record<EventKind, string> = {
   system: 'bg-done',
 }
 
-/** Everything that happened in a session, in order, with a filter for the kind of event. */
-export function Timeline({ events, start, truncated }: { events: SessionEvent[]; start: string | undefined; truncated: boolean }) {
+/** Everything that happened in a session in a scrollable box, with a filter for the kind of event and a choice of order (remembered). */
+export function Timeline({ events, start, truncated, height = 'max-h-[60vh]' }: { events: SessionEvent[]; start: string | undefined; truncated: boolean; height?: string }) {
   const [filter, setFilter] = useState<Filter>('all')
-  const shown = events.filter((e) => matches(filter, e))
+  const [order, setOrder] = useState<Order>(loadOrder)
+  const pickOrder = (o: Order) => {
+    setOrder(o)
+    try {
+      localStorage.setItem(ORDER_KEY, o)
+    } catch {
+      // not remembered; still applies for this view
+    }
+  }
+  const filtered = events.filter((e) => matches(filter, e))
+  const shown = order === 'newest' ? [...filtered].reverse() : filtered
   return (
     <div>
-      <div className="mb-2.5 flex flex-wrap gap-1.5" role="group" aria-label="Filter timeline">
+      <div className="mb-2.5 flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter timeline">
         {FILTERS.map(([id, label]) => (
           <Chip key={id} on={filter === id} onClick={() => setFilter(id)}>
             {label}
           </Chip>
         ))}
+        <span className="ml-auto">
+          <Segmented
+            label="Order"
+            value={order}
+            onChange={pickOrder}
+            options={[
+              ['newest', 'Newest first'],
+              ['oldest', 'Oldest first'],
+            ]}
+          />
+        </span>
       </div>
       {truncated && <p className="m-0 mb-2 text-xs text-waiting">Timeline cut short: this session is very long, showing the first events only.</p>}
       {shown.length === 0 && <p className="m-0 text-[13.5px] text-dim">Nothing matches this filter.</p>}
+      <div className={`${height} overflow-y-auto rounded-lg border border-border px-3`} tabIndex={0} aria-label="Timeline events">
       {shown.map((e) => (
         <div key={e.id} className="grid grid-cols-[52px_12px_minmax(0,1fr)] gap-2 border-t border-border py-2 first:border-t-0">
           <span className="pt-0.5 font-mono text-xs text-dim">{offsetLabel(start, e.t)}</span>
@@ -58,6 +91,7 @@ export function Timeline({ events, start, truncated }: { events: SessionEvent[];
           </div>
         </div>
       ))}
+      </div>
     </div>
   )
 }

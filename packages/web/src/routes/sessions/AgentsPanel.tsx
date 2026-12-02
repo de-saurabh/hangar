@@ -40,7 +40,7 @@ function AgentRow({ a, status }: { a: AgentRun; status: AgentStatus }) {
           </p>
         )}
         {a.eventsTruncated && <p className="m-0 text-xs text-waiting">Long run: showing the newest events only.</p>}
-        <Timeline events={a.events} start={a.startedAt} truncated={false} />
+        <Timeline events={a.events} start={a.startedAt} truncated={false} height="max-h-[40vh]" />
       </div>
     </details>
   )

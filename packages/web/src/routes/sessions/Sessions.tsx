@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
+import { Link } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 import { api } from '../../api'
 import { Chip, Segmented } from '../../components/Controls'
@@ -83,14 +84,17 @@ export function SessionsPage({ sessionId }: { sessionId?: string }) {
       </div>
 
       <div className="grid h-[calc(100vh-300px)] min-h-[520px] grid-cols-1 overflow-hidden rounded-[14px] border border-border bg-surface-2 min-[900px]:grid-cols-[minmax(380px,470px)_minmax(0,1fr)]">
-        <div className="overflow-auto min-[900px]:border-r min-[900px]:border-border">
+        <div className={`overflow-auto min-[900px]:block min-[900px]:border-r min-[900px]:border-border ${sessionId ? 'hidden' : ''}`}>
           {rows.length === 0 ? (
             <p className="m-0 p-6 text-[13.5px] text-dim">{query ? `No session matches "${query}".` : 'No sessions match these filters.'}</p>
           ) : (
             <SessionList sessions={rows} live={live} selectedId={selected?.id} query={query} byDay={sort === 'recent'} />
           )}
         </div>
-        <div className="hidden overflow-auto bg-bg min-[900px]:block">
+        <div className={`overflow-auto bg-bg min-[900px]:block ${sessionId ? '' : 'hidden'}`}>
+          <Link to="/sessions" className="m-4 mb-0 inline-block text-[13px] min-[900px]:hidden">
+            ← All sessions
+          </Link>
           {selected ? <SessionDetail key={selected.id} session={selected} live={live.get(selected.id)} /> : <p className="m-0 p-6 text-[13.5px] text-dim">Select a session to review it.</p>}
         </div>
       </div>
