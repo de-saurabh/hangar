@@ -1,13 +1,11 @@
 import { stat } from 'node:fs/promises'
 import { delimiter, isAbsolute, join } from 'node:path'
-import type { McpHealth, SettingScope } from '@hangar/shared'
+import { isObj, slashPath, type McpHealth, type Obj, type SettingScope } from '@hangar/shared'
 import { readJsonFile as readJson } from './sources/json.js'
 
-type Obj = Record<string, unknown>
-const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v)
 
 const normalize = (p: string) => {
-  const n = p.replace(/\\/g, '/').replace(/\/+$/, '')
+  const n = slashPath(p)
   return process.platform === 'win32' ? n.toLowerCase() : n
 }
 

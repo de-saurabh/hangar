@@ -1,6 +1,6 @@
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
-import { isInside, ruleCandidate, type HookPayload, type Repo, type RuleCandidate, type Suggestion } from '@hangar/shared'
+import { isInside, lastSegment, ruleCandidate, str, type HookPayload, type Repo, type RuleCandidate, type Suggestion } from '@hangar/shared'
 import { hangarHome } from './config.js'
 
 interface Counter {
@@ -23,7 +23,6 @@ const MIN_APPROVALS = 3
 const MAX_RULES = 500
 const SINGLE_REPO_SHARE = 0.8
 
-const str = (v: unknown): string | undefined => (typeof v === 'string' && v !== '' ? v : undefined)
 
 /**
  * Counts tool calls that needed a manual approval. A `PermissionRequest`
@@ -146,7 +145,7 @@ export class ApprovalTracker {
         rule: c.rule,
         risky: c.risky,
         approvals: c.total,
-        repos: ranked.map(([key, v]) => v.repo?.name ?? key.split(/[\\/]/).filter(Boolean).pop() ?? key).slice(0, 4),
+        repos: ranked.map(([key, v]) => v.repo?.name ?? lastSegment(key)).slice(0, 4),
         scope: single ? { repoId: single.id, repoName: single.name } : 'global',
         lastAt: c.lastAt,
       })

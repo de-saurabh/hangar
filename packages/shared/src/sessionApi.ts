@@ -1,4 +1,5 @@
 import type { FileChange, SessionEvent, SessionSummary, TaskItem } from './session'
+import { slashPath } from './util'
 
 /** A session as listed by the API: the summary plus which repo it belongs to. */
 export interface SessionListItem extends SessionSummary {
@@ -26,7 +27,7 @@ export interface SessionDetail {
 /** True if `child` is `parent` or inside it. Separator- and (on Windows) case-insensitive. */
 export function isInside(child: string, parent: string, caseInsensitive = true): boolean {
   const norm = (p: string) => {
-    const n = p.replace(/\\/g, '/').replace(/\/+$/, '')
+    const n = slashPath(p)
     return caseInsensitive ? n.toLowerCase() : n
   }
   const c = norm(child)

@@ -1,6 +1,6 @@
 import { join } from 'node:path'
 import { applyEdits, modify, parse, type ParseError } from 'jsonc-parser'
-import { HOOK_EVENTS, type InstallPreview } from '@hangar/shared'
+import { HOOK_EVENTS, isObj, type InstallPreview } from '@hangar/shared'
 import { applyEdit, previewEdit, readText, StaleTokenError } from './settingsWrite.js'
 
 /** Marks hook handlers Hangar owns; port-independent so a port change is just a reinstall. */
@@ -9,7 +9,6 @@ const OURS = /^http:\/\/127\.0\.0\.1:\d+\/api\/hook\?src=hangar$/
 export const hookUrl = (port: number): string => `http://127.0.0.1:${port}/api/hook?src=hangar`
 
 type Json = Record<string, unknown>
-const isObj = (v: unknown): v is Json => typeof v === 'object' && v !== null && !Array.isArray(v)
 
 const isOurs = (h: unknown): boolean => isObj(h) && h.type === 'http' && typeof h.url === 'string' && OURS.test(h.url)
 

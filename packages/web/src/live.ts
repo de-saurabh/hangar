@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef } from 'react'
-import { isInside, type LiveState } from '@hangar/shared'
+import { isInside, lastSegment, type LiveState } from '@hangar/shared'
 import { api } from './api'
 
 export interface Transition {
@@ -41,7 +41,7 @@ export async function setNotify(on: boolean): Promise<boolean> {
 }
 
 const ALERT_COOLDOWN_MS = 30_000
-const folder = (p?: string) => p?.split(/[\\/]/).filter(Boolean).pop() ?? 'A session'
+const folder = (p?: string) => (p ? lastSegment(p) : 'A session')
 
 /**
  * Browser notification for a session that has been waiting for you a while. One alert per

@@ -15,6 +15,7 @@ export * from './secrets'
 export * from './session'
 export * from './sessionApi'
 export * from './settings'
+export * from './util'
 
 /**
  * Hangar's own config (~/.hangar/config.json). Unknown fields are preserved

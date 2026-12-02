@@ -1,12 +1,11 @@
 import { join } from 'node:path'
 import { applyEdits, modify, parse, type ParseError } from 'jsonc-parser'
-import { isValidRule, type Repo } from '@hangar/shared'
+import { isObj, isValidRule, type Repo } from '@hangar/shared'
 import { applyEdit, previewEdit, readText, type EditPreview } from './settingsWrite.js'
 
 export class AllowlistError extends Error {}
 
 type Json = Record<string, unknown>
-const isObj = (v: unknown): v is Json => typeof v === 'object' && v !== null && !Array.isArray(v)
 
 function parseSettings(text: string): Json {
   if (text.trim() === '') return {}

@@ -1,4 +1,5 @@
 import { redactText, safeUrl, truncate } from './redact'
+import { isObj } from './util'
 import type { SettingScope, SettingsLayer } from './settings'
 
 /**
@@ -14,10 +15,6 @@ export interface HookEntry {
   timeout?: number
   /** Scopes that define this exact handler, highest precedence first. */
   sources: SettingScope[]
-}
-
-function isObj(v: unknown): v is Record<string, unknown> {
-  return typeof v === 'object' && v !== null && !Array.isArray(v)
 }
 
 function summarize(handler: Record<string, unknown>, type: string): string {

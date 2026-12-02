@@ -1,4 +1,5 @@
 import { safeUrl } from './redact'
+import { isObj } from './util'
 import { SCOPE_PRECEDENCE, type SettingScope } from './settings'
 
 /**
@@ -33,10 +34,6 @@ export interface McpSourceInfo {
 export interface McpResult {
   sources: McpSourceInfo[]
   servers: McpServer[]
-}
-
-function isObj(v: unknown): v is Record<string, unknown> {
-  return typeof v === 'object' && v !== null && !Array.isArray(v)
 }
 
 export interface McpInput {

@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
-import type { McpServer } from '@hangar/shared'
+import { lastSegment, type McpServer } from '@hangar/shared'
 import { api } from '../../api'
 import { Button } from '../../components/Button'
 import { EmptyLine, Section } from '../../components/Section'
@@ -26,7 +26,7 @@ export function McpSection({ repoId, view }: { repoId: string; view: View }) {
       {error && <p role="alert" className="m-0 text-sm text-error">Couldn't load MCP servers: {error.message}</p>}
       {broken.map((s) => (
         <p key={s.path} role="alert" className="m-0 text-sm text-waiting">
-          Couldn't read {s.path.split(/[\\/]/).pop()} ({s.error}).
+          Couldn't read {lastSegment(s.path)} ({s.error}).
         </p>
       ))}
       {data && servers.length === 0 && <EmptyLine>{view === 'effective' ? 'No MCP servers configured.' : 'No MCP servers at this level.'}</EmptyLine>}

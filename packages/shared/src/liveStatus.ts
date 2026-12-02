@@ -1,4 +1,5 @@
 import { redactText, truncate } from './redact'
+import { isObj, str } from './util'
 
 /**
  * Live status of a session, from Claude Code hook events (authoritative) with
@@ -46,8 +47,6 @@ export const HOOK_EVENTS = [
 
 const WAITING_NOTIFICATIONS = new Set(['permission_prompt', 'elicitation_dialog', 'agent_needs_input', 'idle_prompt'])
 
-const str = (v: unknown): string | undefined => (typeof v === 'string' && v !== '' ? v : undefined)
-const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
 
 /** Short, redacted description of a tool call, e.g. "Bash: npm test". Never includes outputs. */
 export function describeTool(name: unknown, input: unknown): string | undefined {

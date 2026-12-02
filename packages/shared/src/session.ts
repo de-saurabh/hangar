@@ -1,4 +1,5 @@
 import { redactText, safeUrl, truncate } from './redact'
+import { isObj, str, type Obj } from './util'
 
 /**
  * Pure, tolerant reducer over Claude Code transcript lines (one JSON object
@@ -163,9 +164,6 @@ export function createSessionState(id: string, opts: { keepEvents?: boolean } = 
 
 // ---- tolerant accessors ----------------------------------------------------
 
-type Obj = Record<string, unknown>
-const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v)
-const str = (v: unknown): string | undefined => (typeof v === 'string' && v !== '' ? v : undefined)
 const num = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? v : 0)
 
 /** Slash commands are stored as XML-ish markup; show what the user typed: "/plugin install x". */

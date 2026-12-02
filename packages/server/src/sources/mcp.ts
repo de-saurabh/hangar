@@ -1,6 +1,6 @@
 import { homedir } from 'node:os'
 import { join } from 'node:path'
-import { buildMcpServers, type McpResult, type McpSourceInfo } from '@hangar/shared'
+import { buildMcpServers, isObj, slashPath, type McpResult, type McpSourceInfo } from '@hangar/shared'
 import { readJsonFile } from './json.js'
 
 export interface McpContext {
@@ -20,11 +20,10 @@ export function defaultClaudeJsonPath(): string {
 
 /** ~/.claude.json keys projects with forward slashes on Windows; compare loosely. */
 function normalizePath(p: string): string {
-  const n = p.replace(/\\/g, '/').replace(/\/+$/, '')
+  const n = slashPath(p)
   return process.platform === 'win32' ? n.toLowerCase() : n
 }
 
-const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
 
 /**
  * Read MCP servers for a repo. ~/.claude.json also holds account data and

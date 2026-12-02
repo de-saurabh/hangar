@@ -1,6 +1,6 @@
 import { readdir, readFile, stat } from 'node:fs/promises'
 import { join } from 'node:path'
-import { applyLine, createSessionState, summarize, type AgentRun } from '@hangar/shared'
+import { applyLine, createSessionState, isObj, str, summarize, type AgentRun } from '@hangar/shared'
 
 /** Agents with more events than this show only the newest ones. */
 const MAX_EVENTS = 300
@@ -10,8 +10,6 @@ const MAX_FILE_BYTES = 32 * 1024 * 1024
 /** Parsed agents by file path; reused while size and mtimes are unchanged. */
 const cache = new Map<string, { sig: string; run: AgentRun }>()
 
-const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
-const str = (v: unknown): string | undefined => (typeof v === 'string' && v !== '' ? v : undefined)
 
 async function readMeta(path: string): Promise<Record<string, unknown>> {
   try {
