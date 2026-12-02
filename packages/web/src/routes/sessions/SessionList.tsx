@@ -12,11 +12,13 @@ interface Props {
   live: Map<string, LiveState>
   selectedId: string | undefined
   query: string
+  /** Agents each session started, by session id. */
+  agentCounts?: Map<string, number>
   /** Group rows under day headings (only meaningful when ordered by recency). */
   byDay: boolean
 }
 
-export function SessionList({ sessions, live, selectedId, query, byDay }: Props) {
+export function SessionList({ sessions, live, selectedId, query, byDay, agentCounts }: Props) {
   let lastDay = ''
   return (
     <ul className="m-0 list-none p-0">
@@ -46,6 +48,7 @@ export function SessionList({ sessions, live, selectedId, query, byDay }: Props)
                 <span>{s.repoName}</span>
                 {s.lastEventAt && <span>· {timeAgo(s.lastEventAt)}</span>}
                 {s.failures.length > 0 && <Tag tone="error">problem</Tag>}
+                {(agentCounts?.get(s.id) ?? 0) > 0 && <Tag tone="good">{agentCounts?.get(s.id)} agent{agentCounts?.get(s.id) === 1 ? '' : 's'}</Tag>}
                 {s.compactions > 0 && <Tag>{s.compactions} compaction{s.compactions > 1 ? 's' : ''}</Tag>}
               </span>
             </Link>

@@ -29,6 +29,21 @@ export interface AgentsResponse {
   agents: AgentRun[]
 }
 
+/** One session that started agents, for the Agents tab. Agent `events` are left empty here; the session's agents endpoint has them. */
+export interface AgentSessionGroup {
+  sessionId: string
+  title: string
+  repoName: string
+  lastEventAt?: string
+  /** The session is live right now (not finished). */
+  live: boolean
+  agents: AgentRun[]
+}
+
+export interface AgentsOverview {
+  sessions: AgentSessionGroup[]
+}
+
 export type AgentStatus = 'running' | 'done' | 'stopped'
 
 /** An agent with no new output for this long is no longer counted as running. */

@@ -14,6 +14,7 @@ const navActive = { className: 'inline-flex items-center gap-2 rounded-lg bg-sur
 const NAV = [
   { to: '/', label: 'Dashboard' },
   { to: '/sessions', label: 'Sessions' },
+  { to: '/agents', label: 'Agents' },
   { to: '/insights', label: 'Insights' },
   { to: '/library', label: 'Library' },
   { to: '/config', label: 'Config' },

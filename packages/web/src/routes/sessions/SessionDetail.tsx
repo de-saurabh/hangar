@@ -12,7 +12,6 @@ import { Tag } from '../../components/Tag'
 import { contextPct, formatCost, formatDuration, formatTokens, shortModel } from '../../format'
 import { isActive } from '../../live'
 import { timeAgo } from '../../time'
-import { AgentsPanel } from './AgentsPanel'
 import { Timeline } from './Timeline'
 
 /** One session in full: facts, timeline, files and problems. */
@@ -23,8 +22,6 @@ export function SessionDetail({ session: s, live }: { session: SessionListItem; 
     queryFn: () => api.session(s.id),
     refetchInterval: alive ? 5000 : false,
   })
-  // Quick poll while live so a running agent shows up and finishes in front of you.
-  const agents = useQuery({ queryKey: ['agents', s.id], queryFn: () => api.agents(s.id), refetchInterval: alive ? 3000 : false }).data?.agents ?? []
   const [logOpen, setLogOpen] = useState(() => {
     try {
       return localStorage.getItem('hangar.timelineOpen') !== '0'
@@ -40,6 +37,7 @@ export function SessionDetail({ session: s, live }: { session: SessionListItem; 
       // not remembered
     }
   }
+  const agentCount = useQuery({ queryKey: ['agents-overview'], queryFn: api.agentsOverview, refetchInterval: 15_000 }).data?.sessions.find((g) => g.sessionId === s.id)?.agents.length ?? 0
   const column = boardColumn(s, live)
   const status = LANES.find((l) => l.id === column)?.label ?? 'Finished'
   const pct = contextPct(s)
@@ -78,11 +76,18 @@ export function SessionDetail({ session: s, live }: { session: SessionListItem; 
         <Stat label="Files changed" value={data ? String(data.files.length) : '…'} />
         <Stat label="Tokens" value={`~${formatTokens(totalTokens)}`} />
         <Stat label="Cost" value={formatCost(s.costUSD)} />
-        {agents.length > 0 && <Stat label="Agents" value={String(agents.length)} />}
+        {agentCount > 0 && (
+          <div>
+            <dt className="text-xs text-dim">Agents</dt>
+            <dd className="m-0 text-[15px] font-semibold">
+              <Link to="/agents" search={{ session: s.id }}>
+                {agentCount} · view
+              </Link>
+            </dd>
+          </div>
+        )}
         {s.compactions > 0 && <Stat label="Compactions" value={String(s.compactions)} />}
       </dl>
-
-      {agents.length > 0 && <AgentsPanel agents={agents} live={alive} />}
 
       {isPending && <p className="m-0 text-[13.5px] text-dim">Loading the timeline…</p>}
       {isError && <p className="m-0 text-[13.5px] text-error">Couldn't read this session's transcript.</p>}

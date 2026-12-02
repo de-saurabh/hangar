@@ -4,7 +4,7 @@ import type { Server } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import type { AgentsResponse, AgentsSummary } from '@hangar/shared'
+import type { AgentsOverview, AgentsResponse, AgentsSummary } from '@hangar/shared'
 import { createApp } from '../src/app.js'
 import { read } from '../src/sources/agents.js'
 import { listenSafe } from './helpers.js'
@@ -53,6 +53,13 @@ describe('GET /api/sessions/:id/agents', () => {
     const body = (await (await fetch(`${base}/api/sessions/${ID}/agents`)).json()) as AgentsResponse
     expect(body.agents).toHaveLength(2)
     expect((await fetch(`${base}/api/sessions/nope/agents`)).status).toBe(404)
+  })
+
+  it('lists sessions that started agents, without their events', async () => {
+    const body = (await (await fetch(`${base}/api/agents`)).json()) as AgentsOverview
+    expect(body.sessions.map((g) => g.sessionId)).toEqual([ID])
+    expect(body.sessions[0]).toMatchObject({ live: false })
+    expect(body.sessions[0]?.agents.map((a) => [a.agentId, a.events.length])).toEqual([['aaa111', 0], ['bbb222', 0]])
   })
 
   it('summarises agents only for sessions that are live', async () => {

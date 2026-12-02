@@ -45,6 +45,9 @@ export function SessionsPage({ sessionId }: { sessionId?: string }) {
     placeholderData: (prev) => prev,
   })
 
+  const overview = useQuery({ queryKey: ['agents-overview'], queryFn: api.agentsOverview, refetchInterval: 15_000 })
+  const agentCounts = new Map((overview.data?.sessions ?? []).map((g) => [g.sessionId, g.agents.length]))
+
   if (isPending) return <p className="text-sm text-muted">Loading sessions…</p>
   if (isError) return <p className="text-sm text-error">Couldn't load sessions: {error.message}</p>
 
@@ -88,7 +91,7 @@ export function SessionsPage({ sessionId }: { sessionId?: string }) {
           {rows.length === 0 ? (
             <p className="m-0 p-6 text-[13.5px] text-dim">{query ? `No session matches "${query}".` : 'No sessions match these filters.'}</p>
           ) : (
-            <SessionList sessions={rows} live={live} selectedId={selected?.id} query={query} byDay={sort === 'recent'} />
+            <SessionList sessions={rows} live={live} selectedId={selected?.id} query={query} byDay={sort === 'recent'} agentCounts={agentCounts} />
           )}
         </div>
         <div className={`overflow-auto bg-bg min-[900px]:block ${sessionId ? '' : 'hidden'}`}>

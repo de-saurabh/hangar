@@ -1,4 +1,4 @@
-import type { McpHealth, SecretsResponse, BackupInfo, TemplateInfo, FilesPreviewView, LibraryResponse, InsightsSummary, LintFinding, Suggestion, UsageInsightsResponse, AgentsResponse, AgentsSummary, ApiError, KnowMemoryResponse, KnowRulesResponse, DirListing, Dashboard, Prefs, InstallPreview, LiveState, EffectiveSettings, HealthResponse, McpResult, MemoryFile, Repo, RepoView, SessionDetail, SessionListItem } from '@hangar/shared'
+import type { McpHealth, SecretsResponse, BackupInfo, TemplateInfo, FilesPreviewView, LibraryResponse, InsightsSummary, LintFinding, Suggestion, UsageInsightsResponse, AgentsOverview, AgentsResponse, AgentsSummary, ApiError, KnowMemoryResponse, KnowRulesResponse, DirListing, Dashboard, Prefs, InstallPreview, LiveState, EffectiveSettings, HealthResponse, McpResult, MemoryFile, Repo, RepoView, SessionDetail, SessionListItem } from '@hangar/shared'
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(path, {
@@ -43,6 +43,7 @@ export const api = {
   knowMemory: () => request<KnowMemoryResponse>('/api/know/memory'),
   knowRules: (repoId: string) => request<KnowRulesResponse>(`/api/know/rules?${new URLSearchParams({ repoId })}`),
   knowInstruction: (repoId: string, path: string) => request<{ text: string }>(`/api/know/instruction?${new URLSearchParams({ repoId, path })}`),
+  agentsOverview: () => request<AgentsOverview>('/api/agents'),
   agentsSummary: () => request<AgentsSummary>('/api/agents/summary'),
   agents: (id: string) => request<AgentsResponse>(`/api/sessions/${encodeURIComponent(id)}/agents`),
   session: (id: string) => request<SessionDetail>(`/api/sessions/${encodeURIComponent(id)}`),

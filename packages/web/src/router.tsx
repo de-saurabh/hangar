@@ -4,6 +4,7 @@ import { Layout } from './Layout'
 import { ConfigPage } from './routes/config/Config'
 import { Dashboard } from './routes/dashboard/Dashboard'
 import { LibraryPage } from './routes/library/Library'
+import { AgentsPage } from './routes/agents/Agents'
 import { InsightsPage } from './routes/insights/Insights'
 import { KnowPage } from './routes/know/Know'
 import { useScope } from './scope'
@@ -39,6 +40,8 @@ const sessionRoute = createRoute({
   },
 })
 
+const agentsRoute = createRoute({ getParentRoute: () => rootRoute, path: '/agents', validateSearch: (q: Record<string, unknown>): { session?: string } => (typeof q.session === 'string' ? { session: q.session } : {}), component: AgentsPage })
+
 const insightsRoute = createRoute({ getParentRoute: () => rootRoute, path: '/insights', component: InsightsPage })
 
 const libraryRoute = createRoute({ getParentRoute: () => rootRoute, path: '/library', component: LibraryPage })
@@ -47,7 +50,7 @@ const knowRoute = createRoute({ getParentRoute: () => rootRoute, path: '/know', 
 
 const settingsRoute = createRoute({ getParentRoute: () => rootRoute, path: '/settings', component: SettingsPage })
 
-const routeTree = rootRoute.addChildren([indexRoute, sessionsRoute, sessionRoute, insightsRoute, libraryRoute, configIndexRoute, configRoute, knowRoute, settingsRoute])
+const routeTree = rootRoute.addChildren([indexRoute, sessionsRoute, sessionRoute, agentsRoute, insightsRoute, libraryRoute, configIndexRoute, configRoute, knowRoute, settingsRoute])
 
 export const router = createRouter({ routeTree })
 

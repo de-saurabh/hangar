@@ -1,7 +1,7 @@
 import { agentStatus, type AgentRun, type AgentStatus } from '@hangar/shared'
 import { Tag } from '../../components/Tag'
 import { formatDuration, formatTokens, shortModel } from '../../format'
-import { Timeline } from './Timeline'
+import { Timeline } from '../sessions/Timeline'
 
 const DOT: Record<AgentStatus, string> = { running: 'bg-running', done: 'bg-done', stopped: 'bg-muted' }
 const LABEL: Record<AgentStatus, string> = { running: 'Running', done: 'Done', stopped: 'Stopped early' }
