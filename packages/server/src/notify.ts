@@ -4,7 +4,7 @@ import type { LiveTransition } from './live.js'
 
 export type Sender = (title: string, message: string) => void
 
-const MAC_SCRIPT = 'on run argv\ndisplay notification (item 2 of argv) with title (item 1 of argv)\nend run'
+const MAC_SCRIPT = 'on run argv\ndisplay notification (item 2 of argv) with title (item 1 of argv) sound name "Glass"\nend run'
 
 /** macOS: osascript needs no vendored binary (toasted-notifier's terminal-notifier ships without its exec bit). Args are passed as argv, never spliced into the script. */
 function macSender(title: string, message: string): void {
@@ -15,7 +15,7 @@ function macSender(title: string, message: string): void {
 export const desktopSender: Sender = (title, message) => {
   if (process.platform === 'darwin') return macSender(title, message)
   void import('toasted-notifier')
-    .then((m) => m.default.notify({ title, message, sound: false }))
+    .then((m) => m.default.notify({ title, message, sound: true }))
     .catch(() => undefined)
 }
 
