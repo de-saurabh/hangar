@@ -115,3 +115,14 @@ Before indexing transcripts for search, redact common secret patterns (API keys,
 - ❓ **Unverified shapes** (no such tool in the surveyed transcripts): `TodoWrite` input `{ todos: [{ content, status, activeForm }] }` replaces the whole list; `TaskCreate` (`subject`) / `TaskUpdate` (`taskId`, `status`) edit by id, id taken from `toolUseResult.task.id` if present. `TaskStop` in real data is for background processes, not tasks. Hook events `TaskCreated`/`TaskCompleted` exist and may be a better source later.
 - ✅ `git log --numstat -- CLAUDE.md ...` gives CLAUDE.md change history with no extra storage.
 - Dashboard "today" figures sum per-session totals for sessions active today; transcripts have no per-day usage accounting. "New tokens" excludes cache reads.
+
+## Subagents (agent history)
+
+Verified on 2026-12-02 against real Claude Code **2.1.311** (macOS, headless `claude -p` with a subagent).
+
+- ✅ **Files:** `<claudeHome>/projects/<project>/<sessionId>/subagents/agent-<agentId>.jsonl` plus `agent-<agentId>.meta.json`. Hangar's session discovery skips this folder (only top-level `*.jsonl`), so subagents never show up as sessions.
+- ✅ **Transcript lines** use the session line format (`type`, `message`, `timestamp`, `cwd`, `sessionId`) with `isSidechain: true` and `agentId`. The session reducer reads them unchanged. The first `user` line is the task the parent handed over, not something the user typed.
+- ✅ **`.meta.json`:** `agentType` (`general-purpose`, `Explore`, ...), `isBuiltIn`, `description`, `toolUseId` (the parent's tool call), `spawnDepth`, `requestShape` (`foreground`), `requestNonInteractive`, `finished`. **`finished` is absent while the agent runs** and `true` once it is done; treat missing as unknown.
+- ✅ **Parent side:** the tool is named `Agent` (input: `description`, `prompt`, `run_in_background`). Its `tool_result` line carries `toolUseResult` with `status`, `agentId`, `agentType`, `toolsUsed`, `resolvedModel`, `totalDurationMs`, `totalTokens`, `totalToolUseCount`, `toolStats`. Hangar does not read these (the agent's own transcript gives the same facts live).
+- ✅ **Hook events:** `SubagentStart` (`agent_id`, `agent_type`) and `SubagentStop` (adds `agent_transcript_path`, `last_assistant_message`) exist. Tool hooks fired by an agent carry `agent_id` and `agent_type`. Hangar does not install or use `SubagentStart`/`SubagentStop` yet.
+- ❓ Not seen: background agents (`run_in_background: true`), agents started by agents (`spawnDepth` > 1), a failed or interrupted agent's metadata.

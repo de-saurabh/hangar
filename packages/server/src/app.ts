@@ -21,6 +21,7 @@ import {
   type InsightsSummary,
   type ShippedItem,
   type UsageInsightsResponse,
+  type AgentsResponse,
   type DirListing,
   type HealthResponse,
   type RepoView,
@@ -535,6 +536,13 @@ export function createApp(opts: AppOptions) {
       list = list.filter((s) => rank.has(s.id)).sort((a, b) => (rank.get(a.id) ?? 0) - (rank.get(b.id) ?? 0))
     }
     res.json(list.map((s) => withRepo(s, repos)))
+  })
+
+  app.get('/api/sessions/:id/agents', async (req, res) => {
+    const agents = await sessions.agents(String(req.params.id))
+    if (!agents) throw new RepoError('Session not found', 404)
+    const body: AgentsResponse = { agents }
+    res.set('Cache-Control', 'no-store').json(body)
   })
 
   app.get('/api/sessions/:id', async (req, res) => {

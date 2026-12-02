@@ -10,11 +10,14 @@ import {
   type SessionEvent,
   type Repo,
   type SessionListItem,
+  type AgentRun,
   type SessionState,
   type SessionSummary,
   type TaskItem,
 } from '@hangar/shared'
 import MiniSearch from 'minisearch'
+import { dirname, join } from 'node:path'
+import { read as readAgents } from './sources/agents.js'
 import { discover, TranscriptTail, type TranscriptFile } from './sources/transcripts.js'
 
 interface Holder {
@@ -165,6 +168,14 @@ export class SessionIndex {
       if (entry) ids.set(entry.file.sessionId, Math.max(ids.get(entry.file.sessionId) ?? 0, r.score))
     }
     return [...ids.entries()].sort((a, b) => b[1] - a[1]).map(([id]) => id)
+  }
+
+  /** Subagent runs of one session, or undefined if the session is unknown. */
+  async agents(id: string): Promise<AgentRun[] | undefined> {
+    await this.refresh()
+    const entry = [...this.entries.values()].filter((e) => e.file.sessionId === id).sort((a, b) => b.file.mtimeMs - a.file.mtimeMs)[0]
+    if (!entry) return undefined
+    return readAgents(join(dirname(entry.file.path), id, 'subagents'))
   }
 
   /** Full timeline for one session; the newest file wins if an id appears twice. */
