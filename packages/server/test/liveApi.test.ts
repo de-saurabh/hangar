@@ -106,4 +106,17 @@ describe('prefs and desktop alerts', () => {
     expect((await put({ other: 1 })).status).toBe(400)
     delete process.env.HANGAR_HOME
   })
+
+  it('has alert timing defaults (30 s, 1 reminder, 10 min) and validates changes', async () => {
+    process.env.HANGAR_HOME = home
+    expect(await (await fetch(`${base}/api/prefs`)).json()).toMatchObject({ alertDelaySeconds: 30, alertReminders: 1, alertReminderGapMinutes: 10 })
+    const put = (body: unknown) => fetch(`${base}/api/prefs`, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
+    expect(await (await put({ alertDelaySeconds: 5, alertReminders: 3, alertReminderGapMinutes: 2 })).json()).toMatchObject({ alertDelaySeconds: 5, alertReminders: 3, alertReminderGapMinutes: 2 })
+    expect(await (await fetch(`${base}/api/prefs`)).json()).toMatchObject({ alertReminders: 3, desktopAlerts: false })
+    expect((await put({ alertReminders: 21 })).status).toBe(400)
+    expect((await put({ alertReminderGapMinutes: 0 })).status).toBe(400)
+    expect((await put({ alertDelaySeconds: 1.5 })).status).toBe(400)
+    expect((await put({ alertDelaySeconds: -1 })).status).toBe(400)
+    delete process.env.HANGAR_HOME
+  })
 })

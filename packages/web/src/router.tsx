@@ -7,6 +7,7 @@ import { LibraryPage } from './routes/library/Library'
 import { InsightsPage } from './routes/insights/Insights'
 import { useScope } from './scope'
 import { SessionsPage } from './routes/sessions/Sessions'
+import { SettingsPage } from './routes/settings/Settings'
 
 const rootRoute = createRootRoute({ component: Layout })
 
@@ -41,7 +42,9 @@ const insightsRoute = createRoute({ getParentRoute: () => rootRoute, path: '/ins
 
 const libraryRoute = createRoute({ getParentRoute: () => rootRoute, path: '/library', component: LibraryPage })
 
-const routeTree = rootRoute.addChildren([indexRoute, sessionsRoute, sessionRoute, insightsRoute, libraryRoute, configIndexRoute, configRoute])
+const settingsRoute = createRoute({ getParentRoute: () => rootRoute, path: '/settings', component: SettingsPage })
+
+const routeTree = rootRoute.addChildren([indexRoute, sessionsRoute, sessionRoute, insightsRoute, libraryRoute, configIndexRoute, configRoute, settingsRoute])
 
 export const router = createRouter({ routeTree })
 

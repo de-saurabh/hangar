@@ -35,9 +35,18 @@ export const HangarConfigSchema = z
     version: z.literal(1).default(1),
     repos: z.array(RepoSchema).default([]),
     prefs: z
-      .object({ desktopAlerts: z.boolean().default(false), dailyBudgetUSD: z.number().positive().nullable().default(null) })
+      .object({
+        desktopAlerts: z.boolean().default(false),
+        dailyBudgetUSD: z.number().positive().nullable().default(null),
+        /** Alerts go out only after a session has been waiting this long (seconds). */
+        alertDelaySeconds: z.number().int().min(0).max(3600).default(30),
+        /** Extra alerts after the first while it is still waiting. 0 = none. */
+        alertReminders: z.number().int().min(0).max(20).default(1),
+        /** Minutes between those reminders. */
+        alertReminderGapMinutes: z.number().int().min(1).max(1440).default(10),
+      })
       .passthrough()
-      .default({ desktopAlerts: false, dailyBudgetUSD: null }),
+      .default({ desktopAlerts: false, dailyBudgetUSD: null, alertDelaySeconds: 30, alertReminders: 1, alertReminderGapMinutes: 10 }),
   })
   .passthrough()
 export type HangarConfig = z.infer<typeof HangarConfigSchema>
@@ -45,7 +54,13 @@ export type HangarConfig = z.infer<typeof HangarConfigSchema>
 /** User preferences stored in ~/.hangar/config.json. */
 export type Prefs = HangarConfig['prefs']
 export const PrefsPatchSchema = z
-  .object({ desktopAlerts: z.boolean().optional(), dailyBudgetUSD: z.number().positive().max(1_000_000).nullable().optional() })
+  .object({
+    desktopAlerts: z.boolean().optional(),
+    dailyBudgetUSD: z.number().positive().max(1_000_000).nullable().optional(),
+    alertDelaySeconds: z.number().int().min(0).max(3600).optional(),
+    alertReminders: z.number().int().min(0).max(20).optional(),
+    alertReminderGapMinutes: z.number().int().min(1).max(1440).optional(),
+  })
   .strict()
 
 /** A repo as returned by the API: `exists` is false if the folder has gone missing. */

@@ -26,6 +26,7 @@ import {
   type AgentsSummary,
   type DirListing,
   type HealthResponse,
+  type Prefs,
   type RepoView,
   type SessionDetail,
 } from '@hangar/shared'
@@ -91,19 +92,25 @@ export interface AppOptions {
   startLive?: boolean
   /** Override the desktop notification sender (tests). */
   sendDesktop?: (title: string, message: string) => void
+  /** How long a session must stay waiting before alerts fire (ms). Tests shorten it. */
+  attentionDelayMs?: number
   /** Test seam for MCP health checks. */
   mcpFetch?: Fetcher
 }
 
 export function createApp(opts: AppOptions) {
   const sessions = new SessionIndex(opts.claudeHome ?? claudeHome())
-  const live = new LiveStore(opts.claudeHome ?? claudeHome())
+  const live = new LiveStore(opts.claudeHome ?? claudeHome(), Date.now, opts.attentionDelayMs)
+  const applyAlertPrefs = (p: Prefs) => {
+    live.timing = { delayMs: opts.attentionDelayMs ?? p.alertDelaySeconds * 1000, reminders: p.alertReminders, gapMs: p.alertReminderGapMinutes * 60_000 }
+  }
+  void loadConfig().then((c) => applyAlertPrefs(c.prefs)).catch(() => undefined)
   const approvals = new ApprovalTracker()
   if (opts.startLive) {
     live.start()
     // Desktop alerts: opt-in, works with the browser tab closed.
     const alert = createAlerter(opts.sendDesktop ?? desktopSender)
-    live.on('transition', (t) => {
+    live.on('attention', (t) => {
       void loadConfig().then((c) => {
         if (c.prefs.desktopAlerts) alert(t)
       })
@@ -498,10 +505,11 @@ export function createApp(opts: AppOptions) {
 
   app.put('/api/prefs', async (req, res) => {
     const patch = PrefsPatchSchema.safeParse(req.body)
-    if (!patch.success) throw new RepoError('Body must be { "desktopAlerts"?: boolean }', 400)
+    if (!patch.success) throw new RepoError(`Invalid setting: ${patch.error.issues[0]?.path.join('.') || 'body'}`, 400)
     const config = await loadConfig()
     config.prefs = { ...config.prefs, ...patch.data }
     await saveConfig(config)
+    applyAlertPrefs(config.prefs)
     res.json(config.prefs)
   })
 
@@ -518,13 +526,16 @@ export function createApp(opts: AppOptions) {
     send('live', live.snapshot())
     const onUpdate = (s: unknown) => send('live', s)
     const onTransition = (x: unknown) => send('transition', x)
+    const onAttention = (x: unknown) => send('attention', x)
     live.on('update', onUpdate)
     live.on('transition', onTransition)
+    live.on('attention', onAttention)
     const beat = setInterval(() => res.write(': keep-alive\n\n'), 20_000)
     req.on('close', () => {
       clearInterval(beat)
       live.off('update', onUpdate)
       live.off('transition', onTransition)
+      live.off('attention', onAttention)
     })
   })
 

@@ -19,7 +19,7 @@ afterEach(async () => {
 describe('desktop alerts end to end', () => {
   it('fires only when enabled, and only for sessions that start waiting', async () => {
     const sent: [string, string][] = []
-    const server = await listenSafe(createApp({ version: 't', claudeHome: home, startLive: true, sendDesktop: (t, m) => sent.push([t, m]) }))
+    const server = await listenSafe(createApp({ version: 't', claudeHome: home, startLive: true, attentionDelayMs: 20, sendDesktop: (t, m) => sent.push([t, m]) }))
     const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
     const hook = (body: object) => fetch(`${base}/api/hook`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
     const settle = () => new Promise((r) => setTimeout(r, 100))

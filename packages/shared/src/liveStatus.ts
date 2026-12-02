@@ -29,7 +29,6 @@ export interface HookPayload {
   tool_use_id?: unknown
   notification_type?: unknown
   message?: unknown
-  last_assistant_message?: unknown
 }
 
 /** Hook events Hangar subscribes to when installing. */
@@ -45,7 +44,7 @@ export const HOOK_EVENTS = [
   'SessionEnd',
 ] as const
 
-const WAITING_NOTIFICATIONS = new Set(['permission_prompt', 'elicitation_dialog', 'agent_needs_input'])
+const WAITING_NOTIFICATIONS = new Set(['permission_prompt', 'elicitation_dialog', 'agent_needs_input', 'idle_prompt'])
 
 const str = (v: unknown): string | undefined => (typeof v === 'string' && v !== '' ? v : undefined)
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
@@ -57,31 +56,6 @@ export function describeTool(name: unknown, input: unknown): string | undefined 
   const i = isObj(input) ? input : {}
   const arg = str(i.command) ?? str(i.file_path) ?? str(i.notebook_path) ?? str(i.pattern) ?? str(i.url) ?? str(i.query) ?? str(i.skill)
   return truncate(redactText(arg ? `${tool}: ${arg.replace(/\s+/g, ' ').trim()}` : tool), 140)
-}
-
-/**
- * If a finished turn ends on a question to the user, that question (redacted,
- * short). Claude Code sends no "needs input" event for a plain-text question,
- * so this is a heuristic: one of the last two sentences of either of the last
- * two paragraphs must end in `?` (the last one wins). A question buried
- * further up, or inside a code block, does not count.
- */
-export function askedQuestion(lastAssistantMessage: unknown): string | undefined {
-  const text = str(lastAssistantMessage)
-  if (!text) return undefined
-  const clean = (t: string) => t.replace(/[\s*_~`)\]"'”’]+$/, '')
-  for (const paragraph of text.trim().split(/\n\s*\n/).slice(-2).reverse()) {
-    if (paragraph.includes('```')) continue
-    const question = paragraph
-      .replace(/\s+/g, ' ')
-      .split(/(?<=[.!?])\s+/)
-      .slice(-2)
-      .reverse()
-      .map(clean)
-      .find((t) => t.endsWith('?'))
-    if (question) return truncate(redactText(question.replace(/^[\s>#*_\-\d.)]+/, '').replace(/\*\*/g, '').trim()), 140)
-  }
-  return undefined
 }
 
 /** Fold one hook event into a session's live state. Unknown events only refresh `lastEventAt`. */
@@ -119,17 +93,14 @@ export function applyHook(prev: LiveState | undefined, payload: HookPayload, now
         status = 'waiting'
         const msg = str(payload.message)
         detail = msg ? truncate(redactText(msg), 140) : type === 'permission_prompt' ? 'Permission needed' : 'Needs your input'
-      } else if (type === 'idle_prompt') {
-        status = 'idle'
       }
       break
     }
-    case 'Stop': {
-      const asked = askedQuestion(payload.last_assistant_message)
-      status = asked ? 'waiting' : 'idle'
-      if (asked) detail = asked
+    case 'Stop':
+      // The turn is over and it is your move. Might be a question, might be nothing: better a needless alert than a missed one.
+      status = 'waiting'
+      detail = 'Your next message'
       break
-    }
     case 'SessionEnd':
       status = 'finished'
       break

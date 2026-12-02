@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { applyHook, askedQuestion, describeTool, resolveStatus, type LiveState } from '../src/index'
+import { applyHook, describeTool, resolveStatus, type LiveState } from '../src/index'
 
 const ev = (hook_event_name: string, extra: object = {}) => ({ session_id: 's1', hook_event_name, ...extra })
 
@@ -12,7 +12,7 @@ describe('applyHook', () => {
     s = applyHook(s, ev('PreToolUse', { tool_name: 'Bash', tool_input: { command: 'npm   test' } }), 300)
     expect(s).toMatchObject({ status: 'running', since: 200, detail: 'Bash: npm test', lastEventAt: 300 })
     s = applyHook(s, ev('Stop'), 400)
-    expect(s).toMatchObject({ status: 'idle', since: 400 })
+    expect(s).toMatchObject({ status: 'waiting', since: 400 })
     s = applyHook(s, ev('SessionEnd'), 500)
     expect(s?.status).toBe('finished')
   })
@@ -27,7 +27,7 @@ describe('applyHook', () => {
   it('maps notification types', () => {
     expect(applyHook(undefined, ev('Notification', { notification_type: 'permission_prompt' }), 1)).toMatchObject({ status: 'waiting', detail: 'Permission needed' })
     expect(applyHook(undefined, ev('Notification', { notification_type: 'elicitation_dialog', message: 'Keep the old route?' }), 1)).toMatchObject({ status: 'waiting', detail: 'Keep the old route?' })
-    expect(applyHook(undefined, ev('Notification', { notification_type: 'idle_prompt' }), 1)?.status).toBe('idle')
+    expect(applyHook(undefined, ev('Notification', { notification_type: 'idle_prompt' }), 1)?.status).toBe('waiting')
   })
 
   it('leaves status alone for unrelated notifications but refreshes lastEventAt', () => {
@@ -48,34 +48,19 @@ describe('applyHook', () => {
   })
 })
 
-describe('questions at the end of a turn', () => {
-  it('a turn that ends on a question is waiting for you, with the question as detail', () => {
-    const s = applyHook(undefined, ev('Stop', { last_assistant_message: 'All done.\n\nShould I commit and push it?' }), 10)
-    expect(s).toMatchObject({ status: 'waiting', detail: 'Should I commit and push it?' })
+describe('end of a turn', () => {
+  it('is waiting for you until you send the next message', () => {
+    let s = applyHook(undefined, ev('UserPromptSubmit'), 10)
+    s = applyHook(s, ev('Stop'), 20)
+    expect(s).toMatchObject({ status: 'waiting', since: 20, detail: 'Your next message' })
+    s = applyHook(s, ev('UserPromptSubmit'), 30)
+    expect(s?.status).toBe('running')
   })
 
-  it('a question followed by one short remark still counts', () => {
-    const s = applyHook(undefined, ev('Stop', { last_assistant_message: 'Done.\n\nDid it show up? I never heard back on that.' }), 10)
-    expect(s).toMatchObject({ status: 'waiting', detail: 'Did it show up?' })
-  })
-
-  it('a question in the second-to-last paragraph, followed by a closing note, still counts', () => {
-    const msg = 'Done.\n\nWant me to commit and push?\n\nThere is also a small separate fix, and I can include it if you like.'
-    expect(applyHook(undefined, ev('Stop', { last_assistant_message: msg }), 10)).toMatchObject({ status: 'waiting', detail: 'Want me to commit and push?' })
-  })
-
-  it('a normal finish, or a question buried earlier, stays idle', () => {
-    expect(applyHook(undefined, ev('Stop', { last_assistant_message: 'Done. Tests pass.' }), 10)?.status).toBe('idle')
-    expect(applyHook(undefined, ev('Stop', { last_assistant_message: 'Why did it fail? Fixed the import. Tests pass now.' }), 10)?.status).toBe('idle')
-    expect(applyHook(undefined, ev('Stop', { last_assistant_message: 'Why?\n\nFixed the import.\n\nAll pushed.' }), 10)?.status).toBe('idle')
-    expect(applyHook(undefined, ev('Stop'), 10)?.status).toBe('idle')
-  })
-
-  it('reads through markdown and redacts', () => {
-    expect(askedQuestion('Notes.\n\n**Want me to push?**')).toBe('Want me to push?')
-    expect(askedQuestion('- 1. Use API_TOKEN=abcdef123456 ok?')).not.toContain('abcdef123456')
-    expect(askedQuestion('```\nwhat?\n```')).toBeUndefined()
-    expect(askedQuestion(42)).toBeUndefined()
+  it('stays waiting when Claude Code later reports the idle prompt', () => {
+    let s = applyHook(undefined, ev('Stop'), 20)
+    s = applyHook(s, ev('Notification', { notification_type: 'idle_prompt' }), 80)
+    expect(s).toMatchObject({ status: 'waiting', since: 20 })
   })
 })
 

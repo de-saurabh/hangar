@@ -30,4 +30,12 @@ describe('createAlerter', () => {
     expect(w('a')).toBe(true)
     expect(sent).toEqual(['a needs you', 'b needs you', 'a needs you'])
   })
+
+  it('reminders say so and are not held back by the cooldown', () => {
+    const sent: string[] = []
+    const alert = createAlerter((title) => sent.push(title), 30_000, () => 0)
+    expect(alert({ sessionId: 'a', from: 'running', to: 'waiting', cwd: '/r/api' })).toBe(true)
+    expect(alert({ sessionId: 'a', from: 'running', to: 'waiting', cwd: '/r/api', reminder: 1 })).toBe(true)
+    expect(sent).toEqual(['api needs you', 'api still needs you'])
+  })
 })

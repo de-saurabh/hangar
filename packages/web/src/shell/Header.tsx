@@ -17,6 +17,7 @@ const NAV = [
   { to: '/insights', label: 'Insights' },
   { to: '/library', label: 'Library' },
   { to: '/config', label: 'Config' },
+  { to: '/settings', label: 'Settings' },
 ] as const
 
 export function Header() {

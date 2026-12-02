@@ -29,9 +29,10 @@ export function createAlerter(send: Sender, cooldownMs = 30_000, now: () => numb
     if (t.to !== 'waiting') return false
     const prev = last.get(t.sessionId)
     const at = now()
-    if (prev !== undefined && at - prev < cooldownMs) return false
+    // Reminders are wanted on a schedule; the cooldown only guards against bursts of first alerts.
+    if (!t.reminder && prev !== undefined && at - prev < cooldownMs) return false
     last.set(t.sessionId, at)
-    send(`${t.cwd ? lastSegment(t.cwd) : 'A Claude session'} needs you`, t.detail ?? 'Waiting for your input')
+    send(`${t.cwd ? lastSegment(t.cwd) : 'A Claude session'} ${t.reminder ? 'still needs you' : 'needs you'}`, t.detail ?? 'Waiting for your input')
     return true
   }
 }

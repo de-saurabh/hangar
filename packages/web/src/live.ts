@@ -9,6 +9,8 @@ export interface Transition {
   to: LiveState['status']
   detail?: string
   cwd?: string
+  /** 1, 2... on reminders. */
+  reminder?: number
 }
 
 const NOTIFY_KEY = 'hangar.notify'
@@ -42,17 +44,17 @@ const ALERT_COOLDOWN_MS = 30_000
 const folder = (p?: string) => p?.split(/[\\/]/).filter(Boolean).pop() ?? 'A session'
 
 /**
- * Browser notification for a session that just started waiting. One alert per
+ * Browser notification for a session that has been waiting for you a while. One alert per
  * session per 30 s, so a burst of prompts is not a burst of toasts. `alerted`
  * is the caller's memory of when each session was last announced.
  */
 export function raiseAlert(t: Transition, alerted: Map<string, number>, now: number = Date.now()): boolean {
   if (t.to !== 'waiting' || !notifyEnabled()) return false
   const last = alerted.get(t.sessionId)
-  if (last !== undefined && now - last < ALERT_COOLDOWN_MS) return false
+  if (!t.reminder && last !== undefined && now - last < ALERT_COOLDOWN_MS) return false
   alerted.set(t.sessionId, now)
   try {
-    new Notification(`${folder(t.cwd)} needs you`, { body: t.detail ?? 'Waiting for your input', tag: t.sessionId })
+    new Notification(`${folder(t.cwd)} ${t.reminder ? 'still needs you' : 'needs you'}`, { body: t.detail ?? 'Waiting for your input', tag: t.sessionId })
   } catch {
     // some browsers only allow notifications from a service worker
   }
@@ -78,7 +80,10 @@ export function useLiveFeed(): void {
       const t = JSON.parse((e as MessageEvent<string>).data) as Transition
       void qc.invalidateQueries({ queryKey: ['sessions'] })
       void qc.invalidateQueries({ queryKey: ['dashboard'] })
-      raiseAlert(t, alerted.current)
+    })
+    // Sent by the server once a session has been waiting for a while: nobody is answering it.
+    es.addEventListener('attention', (e) => {
+      raiseAlert(JSON.parse((e as MessageEvent<string>).data) as Transition, alerted.current)
     })
     return () => es.close()
   }, [qc])

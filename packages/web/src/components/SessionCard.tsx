@@ -58,7 +58,7 @@ export function SessionCard({ s, live, column, selected, onSelect, agents }: Pro
       {detail &&
         (waiting ? (
           <>
-            <span className="mt-1 text-xs text-dim">Wants to run</span>
+            <span className="mt-1 text-xs text-dim">Waiting on</span>
             <code title={detail} className="break-all rounded-md border border-border bg-bg px-2.5 py-2 font-mono text-[12.5px]">
               {detail}
             </code>

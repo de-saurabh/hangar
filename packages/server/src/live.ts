@@ -3,11 +3,23 @@ import { applyHook, resolveStatus, type HookPayload, type LiveState, type Regist
 import { read as readRegistry } from './sources/registry.js'
 
 export interface LiveTransition {
+  /** On 'attention' events: 1, 2... for reminders; absent for the first alert. */
+  reminder?: number
   sessionId: string
   from: LiveState['status'] | undefined
   to: LiveState['status']
   detail?: string
   cwd?: string
+}
+
+/** When alerts go out for a session that is waiting for you. */
+export interface AttentionTiming {
+  /** Wait this long before the first alert. */
+  delayMs: number
+  /** Then up to this many reminders... */
+  reminders: number
+  /** ...this far apart. */
+  gapMs: number
 }
 
 /** Hook states are dropped after this long without events, once the registry says the process is gone. */
@@ -24,13 +36,24 @@ export class LiveStore extends EventEmitter {
   private registry: RegistryEntry[] = []
   private last = new Map<string, LiveState>()
   private timer?: NodeJS.Timeout
+  private attention = new Set<NodeJS.Timeout>()
   hooksSeen = 0
+
+  /**
+   * When 'attention' events (what alerts hang off) fire for a waiting session,
+   * so no alert goes out while you are already answering. Read at each step,
+   * so changing it applies to sessions already waiting. The 'transition' event
+   * is still immediate.
+   */
+  timing: AttentionTiming
 
   constructor(
     private readonly claudeHome: string,
     private readonly now: () => number = Date.now,
+    attentionDelayMs = 30_000,
   ) {
     super()
+    this.timing = { delayMs: attentionDelayMs, reminders: 0, gapMs: 10 * 60_000 }
   }
 
   ingest(payload: HookPayload): void {
@@ -74,6 +97,27 @@ export class LiveStore extends EventEmitter {
 
   stop(): void {
     if (this.timer) clearInterval(this.timer)
+    for (const t of this.attention) clearTimeout(t)
+    this.attention.clear()
+  }
+
+  /** Emit 'attention' after the delay, then each reminder, as long as the session is still in the same waiting spell. */
+  private watchForAttention(t: LiveTransition, since: number): void {
+    const step = (n: number): void => {
+      const timer = setTimeout(
+        () => {
+          this.attention.delete(timer)
+          const cur = this.last.get(t.sessionId)
+          if (cur?.status !== 'waiting' || cur.since !== since) return
+          this.emit('attention', { ...t, ...(cur.detail ? { detail: cur.detail } : {}), ...(n > 0 ? { reminder: n } : {}) } satisfies LiveTransition)
+          if (n < this.timing.reminders) step(n + 1)
+        },
+        n === 0 ? this.timing.delayMs : this.timing.gapMs,
+      )
+      timer.unref()
+      this.attention.add(timer)
+    }
+    step(0)
   }
 
   private publish(): void {
@@ -87,7 +131,10 @@ export class LiveStore extends EventEmitter {
         if (!prev || prev.status !== s.status) {
           const t: LiveTransition = { sessionId: id, from: prev?.status, to: s.status, ...(s.detail ? { detail: s.detail } : {}), ...(s.cwd ? { cwd: s.cwd } : {}) }
           // The first poll just discovers existing sessions: not a transition worth alerting.
-          if (this.last.size > 0 || this.hooksSeen > 0) this.emit('transition', t)
+          if (this.last.size > 0 || this.hooksSeen > 0) {
+            this.emit('transition', t)
+            if (t.to === 'waiting') this.watchForAttention(t, s.since)
+          }
         }
       }
     }
