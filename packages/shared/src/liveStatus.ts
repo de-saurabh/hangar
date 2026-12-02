@@ -62,24 +62,26 @@ export function describeTool(name: unknown, input: unknown): string | undefined 
 /**
  * If a finished turn ends on a question to the user, that question (redacted,
  * short). Claude Code sends no "needs input" event for a plain-text question,
- * so this is a heuristic: one of the last two sentences of the final paragraph
- * must end in `?`. A question buried earlier in the message does not count.
+ * so this is a heuristic: one of the last two sentences of either of the last
+ * two paragraphs must end in `?` (the last one wins). A question buried
+ * further up, or inside a code block, does not count.
  */
 export function askedQuestion(lastAssistantMessage: unknown): string | undefined {
   const text = str(lastAssistantMessage)
   if (!text) return undefined
-  const paragraph = text.trim().split(/\n\s*\n/).pop() ?? ''
-  if (paragraph.includes('```')) return undefined
   const clean = (t: string) => t.replace(/[\s*_~`)\]"'”’]+$/, '')
-  const question = paragraph
-    .replace(/\s+/g, ' ')
-    .split(/(?<=[.!?])\s+/)
-    .slice(-2)
-    .reverse()
-    .map(clean)
-    .find((t) => t.endsWith('?'))
-  if (!question) return undefined
-  return truncate(redactText(question.replace(/^[\s>#*_\-\d.)]+/, '').replace(/\*\*/g, '').trim()), 140)
+  for (const paragraph of text.trim().split(/\n\s*\n/).slice(-2).reverse()) {
+    if (paragraph.includes('```')) continue
+    const question = paragraph
+      .replace(/\s+/g, ' ')
+      .split(/(?<=[.!?])\s+/)
+      .slice(-2)
+      .reverse()
+      .map(clean)
+      .find((t) => t.endsWith('?'))
+    if (question) return truncate(redactText(question.replace(/^[\s>#*_\-\d.)]+/, '').replace(/\*\*/g, '').trim()), 140)
+  }
+  return undefined
 }
 
 /** Fold one hook event into a session's live state. Unknown events only refresh `lastEventAt`. */

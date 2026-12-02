@@ -59,10 +59,15 @@ describe('questions at the end of a turn', () => {
     expect(s).toMatchObject({ status: 'waiting', detail: 'Did it show up?' })
   })
 
+  it('a question in the second-to-last paragraph, followed by a closing note, still counts', () => {
+    const msg = 'Done.\n\nWant me to commit and push?\n\nThere is also a small separate fix, and I can include it if you like.'
+    expect(applyHook(undefined, ev('Stop', { last_assistant_message: msg }), 10)).toMatchObject({ status: 'waiting', detail: 'Want me to commit and push?' })
+  })
+
   it('a normal finish, or a question buried earlier, stays idle', () => {
     expect(applyHook(undefined, ev('Stop', { last_assistant_message: 'Done. Tests pass.' }), 10)?.status).toBe('idle')
     expect(applyHook(undefined, ev('Stop', { last_assistant_message: 'Why did it fail? Fixed the import. Tests pass now.' }), 10)?.status).toBe('idle')
-    expect(applyHook(undefined, ev('Stop', { last_assistant_message: 'Why?\n\nAll fixed and pushed.' }), 10)?.status).toBe('idle')
+    expect(applyHook(undefined, ev('Stop', { last_assistant_message: 'Why?\n\nFixed the import.\n\nAll pushed.' }), 10)?.status).toBe('idle')
     expect(applyHook(undefined, ev('Stop'), 10)?.status).toBe('idle')
   })
 
