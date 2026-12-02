@@ -1,7 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
 import type { PermissionKind, RepoView } from '@hangar/shared'
 import { api } from '../../api'
-import { EmptyLine, Section } from '../../components/Section'
+import { EmptyLine } from '../../components/Section'
+import { Panel } from './Panel'
 import { ScopeTag } from '../../components/ScopeTag'
 import { Tag } from '../../components/Tag'
 import { Findings, type FindingRow } from './Findings'
@@ -27,12 +28,12 @@ export function KnowRules({ repo }: { repo: RepoView | undefined }) {
 
   return (
     <div className="flex flex-col gap-6">
-      <Section title="Worth a look" count={rows.length}>
+      <Panel title="Worth a look" count={rows.length}>
         <p className="m-0 mb-3 text-[13px] text-muted">Checks on {repo.name}'s rules: contradictions, overlaps and anything very broad. These are hints, not errors.</p>
         <Findings items={rows} empty="Nothing looks off." />
-      </Section>
+      </Panel>
 
-      <Section title="What Claude may run">
+      <Panel title="What Claude may run">
         <div className="grid grid-cols-1 gap-x-6 gap-y-4 min-[700px]:grid-cols-3">
           {KINDS.map(({ kind, label, hint, color }) => (
             <div key={kind} className="flex min-w-0 flex-col gap-1.5">
@@ -60,9 +61,9 @@ export function KnowRules({ repo }: { repo: RepoView | undefined }) {
             </div>
           ))}
         </div>
-      </Section>
+      </Panel>
 
-      <Section title="What you told Claude to always or never do" count={data.directives.length}>
+      <Panel title="What you told Claude to always or never do" count={data.directives.length}>
         <p className="m-0 mb-2 text-[13px] text-muted">Lines in your CLAUDE.md files that start with always, never, don't or avoid.</p>
         {data.directives.length === 0 && <EmptyLine>No always/never lines found in this repo's CLAUDE.md files.</EmptyLine>}
         <ul className="m-0 list-none p-0">
@@ -76,7 +77,7 @@ export function KnowRules({ repo }: { repo: RepoView | undefined }) {
             </li>
           ))}
         </ul>
-      </Section>
+      </Panel>
     </div>
   )
 }

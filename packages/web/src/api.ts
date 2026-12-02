@@ -42,6 +42,7 @@ export const api = {
   sessions: (q = '') => request<SessionListItem[]>(q.trim() ? `/api/sessions?${new URLSearchParams({ q })}` : '/api/sessions'),
   knowMemory: () => request<KnowMemoryResponse>('/api/know/memory'),
   knowRules: (repoId: string) => request<KnowRulesResponse>(`/api/know/rules?${new URLSearchParams({ repoId })}`),
+  knowInstruction: (repoId: string, path: string) => request<{ text: string }>(`/api/know/instruction?${new URLSearchParams({ repoId, path })}`),
   agentsSummary: () => request<AgentsSummary>('/api/agents/summary'),
   agents: (id: string) => request<AgentsResponse>(`/api/sessions/${encodeURIComponent(id)}/agents`),
   session: (id: string) => request<SessionDetail>(`/api/sessions/${encodeURIComponent(id)}`),

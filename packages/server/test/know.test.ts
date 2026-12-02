@@ -71,3 +71,31 @@ describe('know API', () => {
     expect((await fetch(`${base}/api/know/rules?repoId=nope`)).status).toBe(404)
   })
 })
+
+describe('GET /api/know/instruction', () => {
+  let home: string
+  let server: Server
+  let base: string
+  beforeEach(async () => {
+    home = await mkdtemp(join(tmpdir(), 'hangar-home-'))
+    process.env.HANGAR_HOME = home
+    server = await listenSafe(createApp({ version: 'test', claudeHome: HOME }))
+    base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
+  })
+  afterEach(async () => {
+    await new Promise((r) => server.close(r))
+    delete process.env.HANGAR_HOME
+    await rm(home, { recursive: true, force: true })
+  })
+
+  it('returns a discovered CLAUDE.md and refuses any other path', async () => {
+    const path = join(FIXTURES, 'repo-demo')
+    const repo = (await (await fetch(`${base}/api/repos`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ path }) })).json()) as { id: string }
+    const get = (p: string) => fetch(`${base}/api/know/instruction?${new URLSearchParams({ repoId: repo.id, path: p })}`)
+    const ok = await get(join(path, 'CLAUDE.md'))
+    expect(ok.status).toBe(200)
+    expect(typeof ((await ok.json()) as { text: string }).text).toBe('string')
+    expect((await get('/etc/passwd')).status).toBe(404)
+    expect((await get(join(path, '..', '..', 'package.json'))).status).toBe(404)
+  })
+})

@@ -2,7 +2,8 @@ import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { LIBRARY_KINDS, type LibraryItem, type LibraryKind, type McpServer, type RepoView } from '@hangar/shared'
 import { api } from '../../api'
-import { EmptyLine, Section } from '../../components/Section'
+import { EmptyLine } from '../../components/Section'
+import { Panel } from './Panel'
 import { ScopeTag } from '../../components/ScopeTag'
 import { Tag } from '../../components/Tag'
 
@@ -35,7 +36,7 @@ export function KnowCapabilities({ repo }: { repo: RepoView | undefined }) {
 
   return (
     <div className="flex flex-col gap-6">
-      <Section title="Ways to shape Claude">
+      <Panel title="Ways to shape Claude">
         <ul className="m-0 grid list-none grid-cols-1 gap-x-8 gap-y-2 p-0 min-[800px]:grid-cols-2">
           {LEVERS.map(([name, what, to]) => (
             <li key={name} className="text-[13.5px]">
@@ -50,14 +51,14 @@ export function KnowCapabilities({ repo }: { repo: RepoView | undefined }) {
             </li>
           ))}
         </ul>
-      </Section>
+      </Panel>
 
       {library.error && <p role="alert" className="m-0 text-sm text-error">Couldn't read your skills and commands: {library.error.message}</p>}
       {(['skills', 'agents', 'commands', 'hooks'] as const satisfies readonly LibraryKind[]).map((k) => (
         <Capability key={k} kind={k} items={items.filter((i) => i.kind === k)} loading={library.isPending} />
       ))}
 
-      <Section title="MCP servers" count={servers.length}>
+      <Panel title="MCP servers" count={servers.length}>
         <p className="m-0 mb-2 text-[13px] text-muted">Outside tools Claude can call in {repo.name}.</p>
         {mcp.isPending && <EmptyLine>Loading…</EmptyLine>}
         {mcp.data && servers.length === 0 && <EmptyLine>No MCP servers set up for this repo.</EmptyLine>}
@@ -66,7 +67,7 @@ export function KnowCapabilities({ repo }: { repo: RepoView | undefined }) {
             <ServerRow key={`${s.scope}:${s.name}`} s={s} />
           ))}
         </ul>
-      </Section>
+      </Panel>
     </div>
   )
 }
@@ -74,7 +75,7 @@ export function KnowCapabilities({ repo }: { repo: RepoView | undefined }) {
 function Capability({ kind, items, loading }: { kind: LibraryKind; items: LibraryItem[]; loading: boolean }) {
   const { title, what } = KIND[kind]
   return (
-    <Section title={title} count={items.length}>
+    <Panel title={title} count={items.length}>
       <p className="m-0 mb-2 text-[13px] text-muted">{what}</p>
       {loading && <EmptyLine>Loading…</EmptyLine>}
       {!loading && items.length === 0 && <EmptyLine>None found in ~/.claude or this repo.</EmptyLine>}
@@ -87,7 +88,7 @@ function Capability({ kind, items, loading }: { kind: LibraryKind; items: Librar
           </li>
         ))}
       </ul>
-    </Section>
+    </Panel>
   )
 }
 

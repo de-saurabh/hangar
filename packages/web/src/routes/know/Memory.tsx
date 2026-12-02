@@ -1,13 +1,16 @@
 import { useQuery } from '@tanstack/react-query'
-import type { MemoryNote, MemoryProject, RepoView } from '@hangar/shared'
+import { useState } from 'react'
+import type { MemoryProject, RepoView } from '@hangar/shared'
 import { api } from '../../api'
 import { RepoAvatar } from '../../components/RepoAvatar'
-import { EmptyLine, Section } from '../../components/Section'
+import { EmptyLine } from '../../components/Section'
 import { Tag } from '../../components/Tag'
 import { formatTokens } from '../../format'
 import { timeAgo } from '../../time'
-import { InstructionsSection } from '../config/Instructions'
+import { FileModal } from './FileModal'
 import { Findings } from './Findings'
+import { KnowInstructions } from './Instructions'
+import { CardGrid, FileCard, Panel } from './Panel'
 
 const TYPE_HINT: Record<string, string> = {
   user: 'about you',
@@ -24,7 +27,7 @@ export function KnowMemory({ repo }: { repo: RepoView | undefined }) {
 
   return (
     <div className="flex flex-col gap-6">
-      <Section title="What Claude wrote down" count={notes}>
+      <Panel title="What Claude wrote down" count={notes}>
         <p className="m-0 mb-3 text-[13px] text-muted">
           Claude Code keeps its own notes per project (a <code className="font-mono">MEMORY.md</code> index plus one note each) and reads them at the start of a session. Check they are still true.
           {data && notes > 0 && (problems > 0 ? ` ${problems} thing${problems === 1 ? '' : 's'} worth checking.` : ' Nothing looks wrong.')}
@@ -37,15 +40,17 @@ export function KnowMemory({ repo }: { repo: RepoView | undefined }) {
             <ProjectMemory key={p.dir} p={p} />
           ))}
         </div>
-      </Section>
-      {repo && <InstructionsSection repoId={repo.id} />}
+      </Panel>
+      {repo && <KnowInstructions repo={repo} />}
     </div>
   )
 }
 
 function ProjectMemory({ p }: { p: MemoryProject }) {
+  const [open, setOpen] = useState<{ title: string; path: string; text: string }>()
+  const dir = p.cwd ? `${p.cwd}` : p.dir
   return (
-    <article className="flex flex-col gap-3 rounded-[10px] border border-border bg-surface p-4">
+    <article className="flex flex-col gap-3 rounded-[10px] border border-border bg-surface-2 p-4">
       <header className="flex flex-wrap items-center gap-2">
         <RepoAvatar name={p.label} size="sm" />
         <h3 className="m-0 text-[15px] font-semibold">{p.label}</h3>
@@ -59,34 +64,26 @@ function ProjectMemory({ p }: { p: MemoryProject }) {
         items={p.findings.map((f, i) => ({ key: `${f.rule}-${f.file}-${i}`, severity: f.severity, where: f.file, message: f.message, suggestion: f.suggestion }))}
         empty="Nothing to check here."
       />
-      <div className="flex flex-col">
+      <CardGrid>
+        {p.index && <FileCard title="MEMORY.md" badges={<Tag>index</Tag>} meta={`${p.index.lines} lines`} onOpen={() => setOpen({ title: 'MEMORY.md', path: `${dir} · memory`, text: p.index!.text })}>The index Claude reads first at the start of a session.</FileCard>}
         {p.notes.map((n) => (
-          <Note key={n.file} n={n} />
+          <FileCard
+            key={n.file}
+            title={n.name ?? n.file}
+            onOpen={() => setOpen({ title: n.name ?? n.file, path: `${dir} · memory/${n.file}`, text: n.text })}
+            badges={
+              <>
+                {n.type && <Tag>{TYPE_HINT[n.type] ? `${n.type}: ${TYPE_HINT[n.type]}` : n.type}</Tag>}
+                {!n.indexed && <Tag tone="warn">not in index</Tag>}
+              </>
+            }
+            meta={`~${formatTokens(n.tokens)} tokens${n.modifiedAt ? ` · ${timeAgo(n.modifiedAt)}` : ''}`}
+          >
+            {n.description}
+          </FileCard>
         ))}
-        {p.index && (
-          <details className="border-t border-border py-2">
-            <summary className="cursor-pointer text-[13.5px] text-muted">MEMORY.md, the index Claude reads first ({p.index.lines} lines)</summary>
-            <pre className="m-0 mt-2 max-h-64 overflow-auto whitespace-pre-wrap break-words rounded-md border border-border bg-bg p-3 font-mono text-xs">{p.index.text}</pre>
-          </details>
-        )}
-      </div>
+      </CardGrid>
+      {open && <FileModal title={open.title} path={open.path} text={open.text} onClose={() => setOpen(undefined)} />}
     </article>
-  )
-}
-
-function Note({ n }: { n: MemoryNote }) {
-  return (
-    <details className="border-t border-border py-2 first:border-t-0">
-      <summary className="flex cursor-pointer flex-wrap items-center gap-x-2.5 gap-y-1">
-        <span className="font-mono text-[13.5px] font-semibold">{n.name ?? n.file}</span>
-        {n.type && <Tag>{TYPE_HINT[n.type] ? `${n.type}: ${TYPE_HINT[n.type]}` : n.type}</Tag>}
-        {!n.indexed && <Tag tone="warn">not in index</Tag>}
-        <span className="ml-auto text-xs text-dim">
-          ~{formatTokens(n.tokens)} tokens{n.modifiedAt ? ` · ${timeAgo(n.modifiedAt)}` : ''}
-        </span>
-        {n.description && <span className="basis-full text-[13px] text-soft">{n.description}</span>}
-      </summary>
-      <pre className="m-0 mt-2 max-h-72 overflow-auto whitespace-pre-wrap break-words rounded-md border border-border bg-bg p-3 font-mono text-xs">{n.text}</pre>
-    </details>
   )
 }

@@ -1,7 +1,7 @@
 import { readdir, readFile, stat } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { basename, join, relative, sep } from 'node:path'
-import { estimateTokens, type LintFile, type MemoryFile, type MemoryKind } from '@hangar/shared'
+import { estimateTokens, redactText, truncate, type LintFile, type MemoryFile, type MemoryKind } from '@hangar/shared'
 
 export interface MemoryContext {
   claudeHome: string
@@ -110,6 +110,19 @@ export async function readForLint(ctx: MemoryContext): Promise<LintFile[]> {
     }
   }
   return out
+}
+
+/** Text of one CLAUDE.md for display. Only files `discover` finds can be read, so a caller can't ask for an arbitrary path. Secrets are redacted. */
+export async function readText(ctx: MemoryContext, path: string): Promise<string | undefined> {
+  const t = (await discover(ctx)).find((x) => x.path === path)
+  if (!t) return undefined
+  try {
+    const info = await stat(t.path)
+    if (!info.isFile() || info.size > MAX_BYTES) return undefined
+    return truncate(redactText(await readFile(t.path, 'utf8')), 100_000)
+  } catch {
+    return undefined
+  }
 }
 
 export async function read(ctx: MemoryContext): Promise<MemoryFile[]> {
