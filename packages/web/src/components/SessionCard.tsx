@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router'
-import type { LiveState, SessionListItem } from '@hangar/shared'
+import type { AgentCounts, LiveState, SessionListItem } from '@hangar/shared'
 import { LANES, type BoardColumn } from '../board'
 import { formatCost } from '../format'
 import { isActive } from '../live'
@@ -16,6 +16,7 @@ interface Props {
   column: BoardColumn
   selected: boolean
   onSelect: (id: string) => void
+  agents?: AgentCounts | undefined
 }
 
 /**
@@ -23,7 +24,7 @@ interface Props {
  * status. Both buttons are always visible; the primary one is filled only when
  * the session is waiting for you.
  */
-export function SessionCard({ s, live, column, selected, onSelect }: Props) {
+export function SessionCard({ s, live, column, selected, onSelect, agents }: Props) {
   const waiting = column === 'waiting'
   const stripe = LANES.find((l) => l.id === column)?.stripe ?? ''
   const detail = live && isActive(live) ? live.detail : undefined
@@ -40,6 +41,11 @@ export function SessionCard({ s, live, column, selected, onSelect }: Props) {
         <RepoAvatar name={s.repoName} size="sm" />
         <b className="font-semibold text-text">{s.repoName}</b>
         {s.gitBranch && <span className="truncate font-mono text-xs">{s.gitBranch}</span>}
+        {agents && agents.running > 0 && (
+          <span title={`${agents.running} of ${agents.total} agent${agents.total === 1 ? '' : 's'} running`} className="whitespace-nowrap rounded-md border border-running/50 px-1.5 text-xs text-running">
+            {agents.running} agent{agents.running === 1 ? '' : 's'} running
+          </span>
+        )}
         {waiting && live && <span className="ml-auto whitespace-nowrap font-semibold text-waiting">{elapsed(live.since)} waiting</span>}
       </div>
       <button

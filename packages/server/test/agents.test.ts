@@ -4,7 +4,7 @@ import type { Server } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import type { AgentsResponse } from '@hangar/shared'
+import type { AgentsResponse, AgentsSummary } from '@hangar/shared'
 import { createApp } from '../src/app.js'
 import { read } from '../src/sources/agents.js'
 import { listenSafe } from './helpers.js'
@@ -53,5 +53,15 @@ describe('GET /api/sessions/:id/agents', () => {
     const body = (await (await fetch(`${base}/api/sessions/${ID}/agents`)).json()) as AgentsResponse
     expect(body.agents).toHaveLength(2)
     expect((await fetch(`${base}/api/sessions/nope/agents`)).status).toBe(404)
+  })
+
+  it('summarises agents only for sessions that are live', async () => {
+    const summary = async () => (await (await fetch(`${base}/api/agents/summary`)).json()) as AgentsSummary
+    expect(await summary()).toEqual({})
+    await fetch(`${base}/api/hook?src=hangar`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ session_id: ID, hook_event_name: 'UserPromptSubmit' }) })
+    // Both fixture agents are old and unfinished-or-done, so none is running.
+    expect(await summary()).toEqual({ [ID]: { running: 0, total: 2 } })
+    await fetch(`${base}/api/hook?src=hangar`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ session_id: ID, hook_event_name: 'SessionEnd' }) })
+    expect(await summary()).toEqual({})
   })
 })

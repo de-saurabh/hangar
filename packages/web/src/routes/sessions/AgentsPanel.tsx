@@ -1,5 +1,4 @@
-import type { AgentRun } from '@hangar/shared'
-import { agentStatus, type AgentStatus } from '../../agents'
+import { agentStatus, type AgentRun, type AgentStatus } from '@hangar/shared'
 import { Tag } from '../../components/Tag'
 import { formatDuration, formatTokens, shortModel } from '../../format'
 import { Timeline } from './Timeline'

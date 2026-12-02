@@ -34,6 +34,7 @@ export function Dashboard() {
 
   const sessions = useQuery({ queryKey: ['sessions', ''], queryFn: () => api.sessions(), refetchInterval: 15_000 })
   const dashboard = useQuery({ queryKey: ['dashboard'], queryFn: api.dashboard, refetchInterval: 15_000 })
+  const agentCounts = useQuery({ queryKey: ['agents-summary'], queryFn: api.agentsSummary, refetchInterval: 3000 }).data
   const { data: repos = [] } = useQuery({ queryKey: ['repos'], queryFn: api.repos })
 
   if (sessions.isPending) return <p className="text-sm text-muted">Loading…</p>
@@ -89,7 +90,7 @@ export function Dashboard() {
               }
             >
               {items.map((s) => (
-                <SessionCard key={s.id} s={s} live={live.get(s.id)} column={lane.id} selected={s.id === selectedId} onSelect={setSelectedId} />
+                <SessionCard key={s.id} s={s} live={live.get(s.id)} agents={agentCounts?.[s.id]} column={lane.id} selected={s.id === selectedId} onSelect={setSelectedId} />
               ))}
             </Lane>
           )

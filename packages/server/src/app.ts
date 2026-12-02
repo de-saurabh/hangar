@@ -4,6 +4,7 @@ import { homedir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import express, { type ErrorRequestHandler, type RequestHandler } from 'express'
 import {
+  agentStatus,
   AddRepoBodySchema,
   effectiveSettings,
   flatten,
@@ -22,6 +23,7 @@ import {
   type ShippedItem,
   type UsageInsightsResponse,
   type AgentsResponse,
+  type AgentsSummary,
   type DirListing,
   type HealthResponse,
   type RepoView,
@@ -536,6 +538,17 @@ export function createApp(opts: AppOptions) {
       list = list.filter((s) => rank.has(s.id)).sort((a, b) => (rank.get(a.id) ?? 0) - (rank.get(b.id) ?? 0))
     }
     res.json(list.map((s) => withRepo(s, repos)))
+  })
+
+  // Agent counts for the sessions that are live right now, for the Dashboard cards.
+  app.get('/api/agents/summary', async (_req, res) => {
+    const body: AgentsSummary = {}
+    for (const l of live.snapshot()) {
+      if (l.status === 'finished') continue
+      const agents = await sessions.agents(l.sessionId)
+      if (agents?.length) body[l.sessionId] = { running: agents.filter((a) => agentStatus(a, true) === 'running').length, total: agents.length }
+    }
+    res.set('Cache-Control', 'no-store').json(body)
   })
 
   app.get('/api/sessions/:id/agents', async (req, res) => {

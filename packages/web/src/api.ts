@@ -1,4 +1,4 @@
-import type { McpHealth, SecretsResponse, BackupInfo, TemplateInfo, FilesPreviewView, LibraryResponse, InsightsSummary, LintFinding, Suggestion, UsageInsightsResponse, AgentsResponse, ApiError, DirListing, Dashboard, Prefs, InstallPreview, LiveState, EffectiveSettings, HealthResponse, McpResult, MemoryFile, Repo, RepoView, SessionDetail, SessionListItem } from '@hangar/shared'
+import type { McpHealth, SecretsResponse, BackupInfo, TemplateInfo, FilesPreviewView, LibraryResponse, InsightsSummary, LintFinding, Suggestion, UsageInsightsResponse, AgentsResponse, AgentsSummary, ApiError, DirListing, Dashboard, Prefs, InstallPreview, LiveState, EffectiveSettings, HealthResponse, McpResult, MemoryFile, Repo, RepoView, SessionDetail, SessionListItem } from '@hangar/shared'
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(path, {
@@ -40,6 +40,7 @@ export const api = {
   revealSetting: (repoId: string, key: string, scope: string) =>
     request<{ value: unknown }>(`/api/repos/${repoId}/settings/value?${new URLSearchParams({ key, scope })}`),
   sessions: (q = '') => request<SessionListItem[]>(q.trim() ? `/api/sessions?${new URLSearchParams({ q })}` : '/api/sessions'),
+  agentsSummary: () => request<AgentsSummary>('/api/agents/summary'),
   agents: (id: string) => request<AgentsResponse>(`/api/sessions/${encodeURIComponent(id)}/agents`),
   session: (id: string) => request<SessionDetail>(`/api/sessions/${encodeURIComponent(id)}`),
   dashboard: () => request<Dashboard>('/api/dashboard'),

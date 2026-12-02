@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { agentStatus } from '../src/agents'
+import { agentStatus } from '../src/index'
 
 const NOW = Date.parse('2026-01-01T10:10:00.000Z')
 const ago = (ms: number) => new Date(NOW - ms).toISOString()
