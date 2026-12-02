@@ -1,4 +1,4 @@
-import type { McpHealth, SecretsResponse, BackupInfo, TemplateInfo, FilesPreviewView, LibraryResponse, InsightsSummary, LintFinding, Suggestion, UsageInsightsResponse, ApiError, Dashboard, Prefs, InstallPreview, LiveState, EffectiveSettings, HealthResponse, McpResult, MemoryFile, Repo, RepoView, SessionDetail, SessionListItem } from '@hangar/shared'
+import type { McpHealth, SecretsResponse, BackupInfo, TemplateInfo, FilesPreviewView, LibraryResponse, InsightsSummary, LintFinding, Suggestion, UsageInsightsResponse, ApiError, DirListing, Dashboard, Prefs, InstallPreview, LiveState, EffectiveSettings, HealthResponse, McpResult, MemoryFile, Repo, RepoView, SessionDetail, SessionListItem } from '@hangar/shared'
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(path, {
@@ -32,6 +32,7 @@ export interface AllowBody {
 export const api = {
   health: () => request<HealthResponse>('/api/health'),
   repos: () => request<RepoView[]>('/api/repos'),
+  dirs: (path?: string) => request<DirListing>(`/api/fs/dirs${path ? `?${new URLSearchParams({ path })}` : ''}`),
   addRepo: (path: string) => request<Repo>('/api/repos', { method: 'POST', body: JSON.stringify({ path }) }),
   settings: (repoId: string) => request<EffectiveSettings>(`/api/repos/${repoId}/settings`),
   memory: (repoId: string) => request<MemoryFile[]>(`/api/repos/${repoId}/memory`),

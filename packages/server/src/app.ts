@@ -1,7 +1,7 @@
-import { existsSync } from 'node:fs'
-import { readFile, stat } from 'node:fs/promises'
+import { existsSync, statSync } from 'node:fs'
+import { readdir, readFile, stat } from 'node:fs/promises'
 import { homedir } from 'node:os'
-import { join, resolve } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 import express, { type ErrorRequestHandler, type RequestHandler } from 'express'
 import {
   AddRepoBodySchema,
@@ -21,6 +21,7 @@ import {
   type InsightsSummary,
   type ShippedItem,
   type UsageInsightsResponse,
+  type DirListing,
   type HealthResponse,
   type RepoView,
   type SessionDetail,
@@ -43,6 +44,14 @@ import { AllowlistError, applyAdd, isAllowed, previewAdd, targetPath, type Allow
 import { recentCommits } from './sources/gitHistory.js'
 import { createAlerter, desktopSender } from './notify.js'
 import { apply as applyHooks, preview as previewHooks, SettingsParseError, StaleTokenError } from './hookInstall.js'
+
+function isDirSync(p: string): boolean {
+  try {
+    return statSync(p).isDirectory()
+  } catch {
+    return false
+  }
+}
 
 const LOOPBACK_HOST = /^(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$/i
 
@@ -135,6 +144,25 @@ export function createApp(opts: AppOptions) {
       })),
     )
     res.json(views)
+  })
+
+  // Folder browser for "Add repo": directory names only, never file contents. Loopback-only like everything else.
+  app.get('/api/fs/dirs', async (req, res) => {
+    const raw = typeof req.query.path === 'string' && req.query.path.trim() ? req.query.path.trim() : homedir()
+    const path = resolve(raw)
+    const dirents = await readdir(path, { withFileTypes: true }).catch(() => undefined)
+    if (!dirents) throw new RepoError(`Can't read folder: ${path}`, 400)
+    const dirs = dirents.filter((d) => !d.name.startsWith('.') && (d.isDirectory() || (d.isSymbolicLink() && isDirSync(join(path, d.name)))))
+    const entries = await Promise.all(
+      dirs.map(async (d) => ({
+        name: d.name,
+        isRepo: existsSync(join(path, d.name, '.git')) || existsSync(join(path, d.name, '.claude')),
+      })),
+    )
+    entries.sort((a, b) => a.name.localeCompare(b.name))
+    const parent = dirname(path)
+    const body: DirListing = { path, ...(parent !== path && { parent }), entries }
+    res.json(body)
   })
 
   app.post('/api/repos', async (req, res) => {

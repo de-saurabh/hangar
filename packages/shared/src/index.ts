@@ -53,6 +53,20 @@ export type RepoView = Repo & { exists: boolean }
 export const AddRepoBodySchema = z.object({ path: z.string().trim().min(1) })
 export type AddRepoBody = z.infer<typeof AddRepoBodySchema>
 
+export interface DirEntry {
+  name: string
+  /** Has a `.git` entry or a `.claude` folder, so it is likely a repo worth adding. */
+  isRepo: boolean
+}
+
+/** One level of the folder browser: the folders directly inside `path`. */
+export interface DirListing {
+  path: string
+  /** Absent at the filesystem root. */
+  parent?: string
+  entries: DirEntry[]
+}
+
 export interface HealthResponse {
   ok: true
   version: string
