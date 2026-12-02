@@ -1,10 +1,19 @@
+import { execFile } from 'node:child_process'
 import { lastSegment } from '@hangar/shared'
 import type { LiveTransition } from './live.js'
 
 export type Sender = (title: string, message: string) => void
 
-/** Sends an OS notification through toasted-notifier. Never throws; a missing/blocked notifier is silent. */
+const MAC_SCRIPT = 'on run argv\ndisplay notification (item 2 of argv) with title (item 1 of argv)\nend run'
+
+/** macOS: osascript needs no vendored binary (toasted-notifier's terminal-notifier ships without its exec bit). Args are passed as argv, never spliced into the script. */
+function macSender(title: string, message: string): void {
+  execFile('osascript', ['-e', MAC_SCRIPT, title, message], () => undefined)
+}
+
+/** Sends an OS notification: osascript on macOS, toasted-notifier elsewhere. Never throws; a missing/blocked notifier is silent. */
 export const desktopSender: Sender = (title, message) => {
+  if (process.platform === 'darwin') return macSender(title, message)
   void import('toasted-notifier')
     .then((m) => m.default.notify({ title, message, sound: false }))
     .catch(() => undefined)
