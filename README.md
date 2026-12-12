@@ -7,11 +7,15 @@ No account, no cloud, no telemetry. It runs on `127.0.0.1` only.
 <!-- TODO: add a short GIF of the dashboard here (docs/media/hangar.gif). -->
 
 ```sh
-npx hangar          # opens http://localhost:4777
-npx hangar --port 5000 --no-open
+git clone https://github.com/de-saurabh/hangar.git
+cd hangar
+pnpm install
+pnpm build
+node packages/server/dist/cli.js          # opens http://localhost:4777
+node packages/server/dist/cli.js --port 5000 --no-open
 ```
 
-Needs Node 20+.
+Needs Node 20+ and [pnpm](https://pnpm.io). An npm release is planned; until then run it from source. (`npx hangar` today would fetch an unrelated package.)
 
 ## What you get
 
