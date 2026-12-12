@@ -2,7 +2,7 @@
 
 A lightweight, local dashboard for Claude Code. Add your repos once, and Hangar shows — in a clean web UI — what is happening at the Claude level across all of them: live sessions and their status, config, CLAUDE.md files, tasks, cost, and reusable commands/agents/skills/hooks. No more digging through the terminal and dotfiles.
 
-Personal project, open source. Runs with one command (`npx hangar`), no account, no cloud.
+Personal project, open source. Runs with one command (`npx @de-saurabh/hangar`), no account, no cloud.
 
 ## Who you're working with
 
@@ -32,7 +32,7 @@ Personal project, open source. Runs with one command (`npx hangar`), no account,
 | Watching | `chokidar` |
 | Desktop alerts | `toasted-notifier` (maintained fork of `node-notifier`), plus browser Notification API when the tab is open |
 | Tests | Vitest, with fixture copies of `~/.claude` structures in `test/fixtures/` |
-| Distribution | npm package with a `bin` → `npx hangar` opens the browser |
+| Distribution | npm package with a `bin` → `npx @de-saurabh/hangar` opens the browser |
 
 ## Design
 

@@ -1,5 +1,5 @@
 {
-  "name": "hangar",
+  "name": "@de-saurabh/hangar",
   "version": "0.0.0",
   "description": "A local dashboard for Claude Code: sessions, config, cost and more across all your repos.",
   "license": "MIT",
@@ -33,5 +33,8 @@
     "@types/express": "^5.0.6",
     "tsup": "^9.0.0",
     "tsx": "^4.23.15"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }
