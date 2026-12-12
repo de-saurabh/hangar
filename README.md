@@ -15,7 +15,7 @@ node packages/server/dist/cli.js          # opens http://localhost:4777
 node packages/server/dist/cli.js --port 5000 --no-open
 ```
 
-Needs Node 20+ and [pnpm](https://pnpm.io). An npm release is planned; until then run it from source. (`npx hangar` today would fetch an unrelated package.)
+Needs Node 20+ and [pnpm](https://pnpm.io). An npm release is planned as `@de-saurabh/hangar` (the command stays `hangar`); until then run it from source. Plain `npx hangar` fetches an unrelated package, so don't use it.
 
 ## What you get
 

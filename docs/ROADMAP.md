@@ -2,7 +2,7 @@
 
 ## M0 — Discovery & skeleton
 - Inspect the real `~/.claude`; correct `docs/DATA-SOURCES.md`. Copy anonymised samples into `test/fixtures/`.
-- Hono server + Vite/React app + SQLite + `npx hangar` bin. Binds to 127.0.0.1.
+- Hono server + Vite/React app + SQLite + `npx @de-saurabh/hangar` bin. Binds to 127.0.0.1.
 - Add/remove repos (stored in `~/.hangar/config.json`).
 
 ## M1 — Config
